@@ -15,7 +15,8 @@ PanelWindow {
     implicitWidth: 300; implicitHeight: 52
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    visible: on || box.opacity > 0.01
+    visible: on || stage.t > 0.001
+    Stage { id: stage; view: o; want: o.on; inMs: 440; outMs: 280 }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "blur-capsule-osd"
     mask: Region {}
@@ -27,11 +28,9 @@ PanelWindow {
         id: box
         anchors.fill: parent; radius: 26
         color: o.cap.panelBg; border.width: 1; border.color: "#33ffffff"
-        opacity: o.on ? 1 : 0
-        scale: o.on ? 1 : 0.85
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: o.on ? 380 : 160; easing.type: o.on ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.6 } }
-        transform: Translate { y: o.on ? 0 : 24; Behavior on y { NumberAnimation { duration: o.on ? 420 : 160; easing.type: Easing.OutQuint } } }
+        opacity: Math.min(1, stage.t * 1.5)
+        scale: 0.88 + 0.12 * stage.t
+        transform: Translate { y: 24 * (1 - stage.t) }
         readonly property bool mic: o.kind === "mic"
         Icon { id: oi; x: 18; anchors.verticalCenter: parent.verticalCenter; size: 20; color: o.cap.fg
                name: box.mic ? (Audio.micMuted ? "mic_off" : "mic") : Audio.icon() }
@@ -41,7 +40,7 @@ PanelWindow {
             Rectangle {
                 height: parent.height; radius: 3; color: o.cap.fg
                 width: parent.width * (box.mic ? (Audio.micMuted ? 0 : Audio.micVolume) : (Audio.muted ? 0 : Math.min(1, Audio.volume)))
-                Behavior on width { NumberAnimation { duration: 90 } }
+                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             }
         }
         Text { id: pct; width: 40; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight

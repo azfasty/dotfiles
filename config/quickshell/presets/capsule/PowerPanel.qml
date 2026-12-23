@@ -18,10 +18,13 @@ Card {
         Repeater {
             model: Power.actions
             Rectangle {
+                id: act
                 required property var modelData
+                required property int index
+                Component.onCompleted: pp.stagger([act], index, 1)
                 readonly property bool isArmed: pp.armed === modelData.id
                 width: col.width; height: 42; radius: 12
-                color: isArmed ? "#ff6b6b" : pa.containsMouse ? "#20ffffff" : "transparent"
+                color: isArmed ? "#ff6b6b" : pa.containsMouse ? "#20ffffff" : "#00ffffff"
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Row {
                     anchors.left: parent.left; anchors.leftMargin: 12

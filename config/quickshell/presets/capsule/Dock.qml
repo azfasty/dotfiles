@@ -100,9 +100,9 @@ PanelWindow {
     mask: Region { item: hit }
     Item {
         id: hit
-        x: Math.min(plate.x, menu.visible ? menu.x : plate.x) - 6
-        width: Math.max(plate.x + plate.width, menu.visible ? menu.x + menu.width : 0) - x + 6
-        y: menu.visible ? menu.y - 6 : plate.y - (hover.containsMouse ? 70 : 0)
+        x: Math.min(plate.x, menu.open ? menu.x : plate.x) - 6
+        width: Math.max(plate.x + plate.width, menu.open ? menu.x + menu.width : 0) - x + 6
+        y: menu.open ? menu.y - 6 : plate.y - (hover.containsMouse ? 70 : 0)
         height: dk.height - y
     }
 
@@ -137,7 +137,7 @@ PanelWindow {
             anchors.bottom: plate.bottom; anchors.bottomMargin: dk.pad
             spacing: 6
             property real mouseX: -1000
-            property real amount: hover.containsMouse && !menu.visible ? 1 : 0
+            property real amount: hover.containsMouse && !menu.open ? 1 : 0
             Behavior on amount { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             Repeater {
@@ -205,7 +205,7 @@ PanelWindow {
                     }
                     Rectangle {
                         visible: !cell.sep
-                        opacity: hover.over === cell && !menu.visible ? 1 : 0
+                        opacity: hover.over === cell && !menu.open ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 140 } }
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: -ic.height * (cell.zoom - 1) - height - 14
@@ -284,15 +284,22 @@ PanelWindow {
                 it = item
                 const p = cellItem.mapToItem(slide, cellItem.width / 2, 0)
                 x = Math.max(8, Math.min(slide.width - width - 8, p.x - width / 2))
-                visible = true
+                open = true
             }
-            function close() { visible = false }
-            visible: false
+            function close() { open = false }
+            property bool open: false
+            property real t: 0
+            onOpenChanged: { mrun.stop(); mrun.to = open ? 1 : 0; mrun.duration = open ? 340 : 180; mrun.easing.type = open ? Easing.OutQuint : Easing.InOutCubic; mrun.start() }
+            NumberAnimation { id: mrun; target: menu; property: "t" }
+            visible: t > 0.001
+            enabled: open
+            opacity: t
+            transformOrigin: Item.Bottom
+            transform: Translate { y: 10 * (1 - menu.t) }
             y: plate.y - height - 10
             width: 200; height: col.implicitHeight + 12; radius: 12
             color: "#f2141417"; border.width: 1; border.color: "#33ffffff"
-            scale: visible ? 1 : 0.9
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+            scale: 0.94 + 0.06 * t
             HoverHandler { id: menuHover }
             Column {
                 id: col
@@ -312,7 +319,8 @@ PanelWindow {
                     Rectangle {
                         required property var modelData
                         width: col.width; height: 30; radius: 8
-                        color: mma.containsMouse ? "#22ffffff" : "transparent"
+                        color: mma.containsMouse ? "#22ffffff" : "#00ffffff"
+                        Behavior on color { ColorAnimation { duration: 150 } }
                         Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.t; color: parent.modelData.a === "close" ? "#ff8a80" : "#f2f2f2"; font.family: dk.cap.sans; font.pixelSize: 13 }
                         MouseArea {
                             id: mma
@@ -333,6 +341,6 @@ PanelWindow {
         }
     }
     Timer { id: menuOut; interval: 900; onTriggered: if (!hover.containsMouse && !menuHover.hovered) menu.close() }
-    Connections { target: hover; function onContainsMouseChanged() { if (!hover.containsMouse && menu.visible) menuOut.restart() } }
-    Connections { target: menuHover; function onHoveredChanged() { if (!menuHover.hovered && menu.visible) menuOut.restart() } }
+    Connections { target: hover; function onContainsMouseChanged() { if (!hover.containsMouse && menu.open) menuOut.restart() } }
+    Connections { target: menuHover; function onHoveredChanged() { if (!menuHover.hovered && menu.open) menuOut.restart() } }
 }

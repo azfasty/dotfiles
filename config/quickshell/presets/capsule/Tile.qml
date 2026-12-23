@@ -15,9 +15,9 @@ Rectangle {
     color: ma.containsMouse ? "#22ffffff" : cap.tileBg
     border.width: 1
     border.color: "#14ffffff"
-    Behavior on color { ColorAnimation { duration: 130 } }
+    Behavior on color { ColorAnimation { duration: 180 } }
     scale: ma.pressed ? 0.96 : 1
-    Behavior on scale { NumberAnimation { duration: 100 } }
+    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
     Rectangle {
         id: bubble
@@ -25,7 +25,7 @@ Rectangle {
         x: t.compact ? (t.width - width) / 2 : 12
         y: t.compact ? 10 : (t.height - height) / 2
         color: t.on ? t.cap.tileOn : "#22ffffff"
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: 240 } }
         Icon { anchors.centerIn: parent; name: t.icon; size: 17; color: t.on ? "#111111" : t.cap.fg }
     }
     Column {

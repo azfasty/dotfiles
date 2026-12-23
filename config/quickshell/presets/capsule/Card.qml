@@ -1,24 +1,39 @@
 import QtQuick
 
-Rectangle {
+Item {
     id: c
     property var cap
     property bool shown: false
     default property alias body: inner.data
     property real pad: 16
+    property real side: 1
 
-    color: cap.panelBg
-    radius: 20
-    border.width: 1
-    border.color: "#26ffffff"
-    opacity: shown ? 1 : 0
-    visible: opacity > 0.01
-    scale: shown ? 1 : 0.92
-    transformOrigin: Item.Top
-    Behavior on opacity { NumberAnimation { duration: c.shown ? 220 : 130; easing.type: c.shown ? Easing.OutCubic : Easing.InCubic } }
-    Behavior on scale { NumberAnimation { duration: c.shown ? 420 : 160; easing.type: c.shown ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.3 } }
-    transform: Translate { y: c.shown ? 0 : -16; Behavior on y { NumberAnimation { duration: c.shown ? 460 : 160; easing.type: c.shown ? Easing.OutQuint : Easing.InCubic } } }
+    property int glideMs: 480
 
-    MouseArea { anchors.fill: parent }
-    Item { id: inner; anchors.fill: parent; anchors.margins: c.pad }
+    readonly property int span: 700
+    property real t: 0
+    onShownChanged: { run.stop(); run.to = shown ? 1 : 0; run.duration = shown ? span : 210; run.start() }
+    NumberAnimation { id: run; target: c; property: "t" }
+    function k(i) {
+        const v = Math.max(0, Math.min(1, (t * span - 40 - i * 25) / 340))
+        return 1 - Math.pow(1 - v, 4)
+    }
+    Component { id: lift; Translate { property real k: 1; y: (1 - k) * 18 } }
+    function stagger(items, from, step) {
+        items.forEach((it, n) => {
+            const i = from + n * step, tr = lift.createObject(it)
+            it.opacity = Qt.binding(() => c.k(i))
+            tr.k = Qt.binding(() => c.k(i))
+            it.transform = [tr]
+        })
+    }
+
+    visible: t > 0.001
+    enabled: shown
+    Item {
+        id: inner
+        anchors.fill: parent; anchors.margins: c.pad
+        opacity: c.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.InOutQuad } }
+    }
 }

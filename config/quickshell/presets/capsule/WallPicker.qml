@@ -70,7 +70,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "capsule-walls"
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    Timer { id: closing; interval: 280 }
+    Timer { id: closing; interval: 300 }
+    Stage { id: gate; view: wp; want: wp.shown }
 
     component WallCard: Item {
         id: wc
@@ -153,7 +154,7 @@ PanelWindow {
     Item {
         id: back
         anchors.fill: parent
-        opacity: wp.shown ? 1 : 0
+        opacity: gate.up ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Rectangle { anchors.fill: parent; color: "black" }
         property bool flip: false
@@ -195,7 +196,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.1
         text: Qt.formatTime(clock.date, "hh:mm:ss")
-        color: "white"; opacity: wp.shown ? 0.32 : 0
+        color: "white"; opacity: gate.up ? 0.32 : 0
         font.family: wp.cap.sans; font.pixelSize: 64; font.weight: Font.Light; font.letterSpacing: 4
         Behavior on opacity { NumberAnimation { duration: 300 } }
     }
@@ -225,8 +226,8 @@ PanelWindow {
             width: tools.implicitWidth + 16; height: 46; radius: 13
             color: "#eb121214"
             border.width: 1; border.color: wp.cap.line
-            opacity: wp.shown ? 1 : 0
-            transform: Translate { y: wp.shown ? 0 : -22; Behavior on y { NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.4 } } }
+            opacity: gate.up ? 1 : 0
+            transform: Translate { y: gate.up ? 0 : -22; Behavior on y { NumberAnimation { duration: 460; easing.type: Easing.OutQuint } } }
             Behavior on opacity { NumberAnimation { duration: 220 } }
             Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
             MouseArea { anchors.fill: parent }
@@ -316,10 +317,10 @@ PanelWindow {
             width: parent.width; height: 440
             y: parent.height * 0.56 - height / 2
             visible: !wp.grid || opacity > 0
-            opacity: wp.shown && !wp.grid ? 1 : 0
-            scale: wp.shown && !wp.grid ? 1 : 0.9
+            opacity: gate.up && !wp.grid ? 1 : 0
+            scale: gate.up && !wp.grid ? 1 : 0.9
             Behavior on opacity { NumberAnimation { duration: 240 } }
-            Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } }
 
             MouseArea {
                 anchors.fill: parent
@@ -403,10 +404,10 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: bar.y + bar.height + 30
             visible: wp.grid || opacity > 0
-            opacity: wp.shown && wp.grid ? 1 : 0
-            scale: wp.shown && wp.grid ? 1 : 0.94
+            opacity: gate.up && wp.grid ? 1 : 0
+            scale: gate.up && wp.grid ? 1 : 0.94
             Behavior on opacity { NumberAnimation { duration: 240 } }
-            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
             GridView {
                 id: gview
                 anchors.fill: parent
@@ -448,7 +449,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: wp.grid ? parent.height - 70 : stage.y + stage.height + 28
             spacing: 6
-            opacity: wp.shown ? 1 : 0
+            opacity: gate.up ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter

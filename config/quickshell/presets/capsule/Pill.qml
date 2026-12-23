@@ -20,7 +20,8 @@ Rectangle {
     Behavior on border.color { ColorAnimation { duration: 140 } }
     scale: ma.pressed ? 0.93 : ma.containsMouse ? 1.05 : 1
     Behavior on scale { SpringAnimation { spring: 5; damping: 0.28; epsilon: 0.002 } }
-    readonly property color ink: active ? "#111111" : cap.fg
+    property color ink: active ? "#111111" : cap.fg
+    Behavior on ink { ColorAnimation { duration: 140 } }
 
     Row {
         id: row

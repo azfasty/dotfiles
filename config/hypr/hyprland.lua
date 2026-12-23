@@ -254,6 +254,11 @@ hl.layer_rule({
     ignore_alpha = 0.3,
 })
 hl.layer_rule({
+    name  = "shell-own-anim",
+    match = { namespace = "^(blur-capsule-.*|capsule-launcher|capsule-walls|switcher)$" },
+    no_anim = true,
+})
+hl.layer_rule({
     name  = "preset-blur",
     match = { namespace = "^blur-.*$" },
     blur = true,

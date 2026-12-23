@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
+import qs.core.ui
 
 Scope {
     id: root
@@ -184,7 +185,7 @@ Scope {
 
     PanelWindow {
         id: ovWin
-        visible: root.ovOpen || ovRoot.opacity > 0.01
+        visible: root.ovOpen || ovStage.t > 0.001
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -192,11 +193,10 @@ Scope {
         WlrLayershell.namespace: "overview"
         WlrLayershell.keyboardFocus: root.ovOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        Stage { id: ovStage; view: ovWin; want: root.ovOpen; outMs: 170 }
         Item {
             id: ovRoot
             anchors.fill: parent
-            opacity: root.ovOpen ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: root.ovOpen ? 220 : 160; easing.type: Easing.OutCubic } }
 
             focus: root.ovOpen
             Keys.onPressed: e => {
@@ -220,8 +220,8 @@ Scope {
             Column {
                 anchors.centerIn: parent
                 spacing: 28
-                scale: root.ovOpen ? 1 : 0.94
-                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+                scale: 0.94 + 0.06 * ovStage.t
+                opacity: Math.min(1, ovStage.t * 1.4)
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -253,7 +253,7 @@ Scope {
                             width: grid.tileW; height: grid.tileH
 
                             opacity: 0; scale: 0.9
-                            states: State { when: root.ovOpen; PropertyChanges { target: tile; opacity: 1; scale: 1 } }
+                            states: State { when: ovStage.up; PropertyChanges { target: tile; opacity: 1; scale: 1 } }
                             transitions: Transition {
                                 SequentialAnimation {
                                     PauseAnimation { duration: root.ovOpen ? tile.index * 25 : 0 }
@@ -286,7 +286,7 @@ Scope {
                                         id: wthumb
                                         required property var modelData
                                         client: modelData
-                                        live: root.ovOpen
+                                        live: ovWin.visible
                                         iconSize: Math.max(18, Math.min(width, height) * 0.3)
                                         readonly property real hx: (modelData.at[0] - root.mon.x) * grid.sc
                                         readonly property real hy: (modelData.at[1] - root.mon.y) * grid.sc
@@ -395,7 +395,7 @@ Scope {
                                 WinThumb {
                                     x: 8; y: 8; width: 184; height: 104
                                     client: mini.modelData
-                                    live: root.ovOpen
+                                    live: ovWin.visible
                                 }
                                 Row {
                                     x: 10; y: 120; spacing: 8
@@ -440,7 +440,7 @@ Scope {
 
     PanelWindow {
         id: swWin
-        visible: root.swOpen || swBox.opacity > 0.01
+        visible: root.swOpen || swStage.t > 0.001
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -449,6 +449,7 @@ Scope {
         WlrLayershell.keyboardFocus: root.swOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         mask: Region { item: root.swOpen ? swFull : swBox }
 
+        Stage { id: swStage; view: swWin; want: root.swOpen && !root.swWaiting; inMs: 320; outMs: 170 }
         Item {
             id: swFull
             anchors.fill: parent
@@ -474,10 +475,8 @@ Scope {
             radius: 26
             color: Qt.rgba(0.07, 0.07, 0.09, 0.78)
             border.width: 1; border.color: "#22ffffff"
-            opacity: root.swOpen && !root.swWaiting ? 1 : 0
-            scale: root.swOpen && !root.swWaiting ? 1 : 0.92
-            Behavior on opacity { NumberAnimation { duration: root.swOpen ? 140 : 110 } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            opacity: Math.min(1, swStage.t * 1.4)
+            scale: 0.93 + 0.07 * swStage.t
             Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             ListView {
@@ -507,7 +506,7 @@ Scope {
                     WinThumb {
                         x: 10; y: 10; width: 180; height: 112
                         client: sd.modelData
-                        live: root.swOpen
+                        live: swWin.visible
                         iconSize: 44
                         opacity: sd.modelData.workspace.name === "special:minimized" ? 0.6 : 1
                     }

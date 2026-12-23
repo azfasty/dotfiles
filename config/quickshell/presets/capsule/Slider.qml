@@ -8,6 +8,7 @@ Item {
     property real thickness: 6
     property bool dragging: ma.pressed
     property real shown: dragging ? dragValue : value
+    Behavior on shown { enabled: !s.dragging; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     property real dragValue: 0
     signal moved(real v)
     signal committed(real v)
@@ -28,7 +29,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: s.dragging || ma.containsMouse ? 14 : 0; height: width; radius: width / 2
         color: s.fill
-        Behavior on width { NumberAnimation { duration: 120 } }
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     }
     MouseArea {
         id: ma

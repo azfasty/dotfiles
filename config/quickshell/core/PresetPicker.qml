@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import qs.core.ui
 
 Scope {
     id: picker
@@ -64,7 +65,7 @@ Scope {
 
     PanelWindow {
         id: win
-        visible: picker.shown || root.opacity > 0.01
+        visible: picker.shown || stage.t > 0.001
         screen: Quickshell.screens[0]
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
@@ -73,11 +74,10 @@ Scope {
         WlrLayershell.namespace: "blur-presets"
         WlrLayershell.keyboardFocus: picker.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        Stage { id: stage; view: win; want: picker.shown; outMs: 170 }
         Item {
             id: root
             anchors.fill: parent
-            opacity: picker.shown ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: picker.shown ? 220 : 150; easing.type: Easing.OutCubic } }
 
             focus: picker.shown
             Keys.onPressed: e => {
@@ -98,8 +98,8 @@ Scope {
             Column {
                 anchors.centerIn: parent
                 spacing: 30
-                scale: picker.shown ? 1 : 0.96
-                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                scale: 0.95 + 0.05 * stage.t
+                opacity: Math.min(1, stage.t * 1.4)
 
                 Column {
                     anchors.horizontalCenter: parent.horizontalCenter

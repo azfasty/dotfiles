@@ -7,7 +7,25 @@ import qs.core.ui
 Card {
     id: mp
     width: 420
-    height: 600
+    height: big ? 716 : 600
+
+    property bool big: false
+    property real b: 0
+    property real turn: 0
+    readonly property real flipped: Math.sin(turn * Math.PI / 180)
+    function flipCover() {
+        flip.stop()
+        glideMs = 820
+        big = !big
+        grow.to = big ? 1 : 0; spin.to = big ? 180 : 0
+        flip.start()
+    }
+    ParallelAnimation {
+        id: flip
+        onFinished: mp.glideMs = 480
+        NumberAnimation { id: grow; target: mp; property: "b"; duration: 820; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
+        NumberAnimation { id: spin; target: mp; property: "turn"; duration: 820; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.35, 0, 0.15, 1, 1, 1] }
+    }
 
     onShownChanged: {
         Media.watchers += shown ? 1 : -1
@@ -15,19 +33,38 @@ Card {
         Media.lyricsUsers += shown ? 1 : -1
     }
 
+    Component.onCompleted: stagger([head, spectrum, prog, ctl, words], 0, 1.8)
+    property real fresh: 1
+    Connections { target: Media; function onTitleChanged() { if (mp.shown) swap.restart() } }
+    NumberAnimation { id: swap; target: mp; property: "fresh"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
+
     Item {
         id: head
-        width: parent.width; height: 120
+        width: parent.width; height: 120 + (width - 120) * mp.b
         ClippingRectangle {
             id: cover
-            width: 120; height: 120; radius: 16; color: "#22ffffff"
-            Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(260, 260); fillMode: Image.PreserveAspectCrop; asynchronous: true }
-            Icon { anchors.centerIn: parent; visible: Media.art === ""; name: "music"; size: 40; color: "#59ffffff" }
+            z: 1
+            width: head.height; height: width; radius: 16; color: "#1c1c1f"
+            property real lift: coverMa.pressed ? 0.97 : coverMa.containsMouse && !mp.big ? 1.03 : 1
+            Behavior on lift { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            scale: (0.94 + 0.06 * mp.fresh) * lift * (1 - 0.1 * mp.flipped); opacity: 0.3 + 0.7 * mp.fresh
+            transform: Rotation {
+                origin.x: cover.width / 2; origin.y: cover.height / 2
+                axis { x: 0; y: 1; z: 0 }
+                angle: mp.turn < 90 ? mp.turn : mp.turn - 180
+            }
+            Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(640, 640); mipmap: true; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+            Icon { anchors.centerIn: parent; visible: Media.art === ""; name: "music"; size: 40 + 60 * mp.b; color: "#59ffffff" }
+            Rectangle { anchors.fill: parent; color: "black"; opacity: 0.55 * mp.flipped }
+            MouseArea { id: coverMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.flipCover() }
         }
         Column {
-            anchors.left: cover.right; anchors.leftMargin: 16; anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+            x: 136; width: parent.width - 136
+            y: (120 - height) / 2
             spacing: 4
+            opacity: mp.fresh * Math.max(0, 1 - 3 * mp.b)
+            enabled: !mp.big
+            transform: Translate { x: 14 * (1 - mp.fresh) + 40 * mp.b }
             Text { width: parent.width; text: Media.title || "Nothing playing"; elide: Text.ElideRight; color: mp.cap.fg; font.family: mp.cap.sans; font.pixelSize: 18; font.weight: Font.Bold; maximumLineCount: 2; wrapMode: Text.WordWrap }
             Text { width: parent.width; text: Media.artist; elide: Text.ElideRight; color: "#cfcfcf"; font.family: mp.cap.sans; font.pixelSize: 14 }
             Text { width: parent.width; text: Media.album; elide: Text.ElideRight; color: mp.cap.dim; font.family: mp.cap.sans; font.pixelSize: 12 }
@@ -40,30 +77,36 @@ Card {
         }
     }
 
-    Row {
-        id: bars
-        anchors.top: head.bottom; anchors.topMargin: 16
-        width: parent.width; height: 40
-        spacing: 2
-        readonly property int n: 40
-        Repeater {
-            model: bars.n
-            Rectangle {
-                required property int index
-                readonly property real v: Media.bars.length > index ? Media.bars[index] : 0
-                width: (bars.width - (bars.n - 1) * 2) / bars.n
-                height: Math.max(2, v * bars.height)
-                anchors.bottom: parent.bottom
-                radius: 1.5
-                color: Qt.rgba(1, 1, 1, 0.25 + 0.6 * v)
-                Behavior on height { NumberAnimation { duration: 70 } }
+    Item {
+        id: spectrum
+        anchors.top: head.bottom; anchors.topMargin: 16 * (1 - mp.b)
+        width: parent.width; height: 40 * (1 - mp.b)
+        Row {
+            id: bars
+            width: parent.width; height: 40
+            spacing: 2
+            opacity: Math.max(0, 1 - 2.5 * mp.b)
+            visible: opacity > 0
+            readonly property int n: 40
+            Repeater {
+                model: bars.n
+                Rectangle {
+                    required property int index
+                    readonly property real v: Media.bars.length > index ? Media.bars[index] : 0
+                    width: (bars.width - (bars.n - 1) * 2) / bars.n
+                    height: Math.max(2, v * bars.height)
+                    anchors.bottom: parent.bottom
+                    radius: 1.5
+                    color: Qt.rgba(1, 1, 1, 0.25 + 0.6 * v)
+                    Behavior on height { NumberAnimation { duration: 70 } }
+                }
             }
         }
     }
 
     Column {
         id: prog
-        anchors.top: bars.bottom; anchors.topMargin: 12
+        anchors.top: spectrum.bottom; anchors.topMargin: 12
         width: parent.width; spacing: 4
         Slider {
             width: parent.width; thickness: 4
@@ -88,9 +131,10 @@ Card {
                 required property var modelData
                 width: modelData.big ? 54 : 42; height: width; radius: width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                color: modelData.big ? mp.cap.fg : cb.containsMouse ? "#26ffffff" : "transparent"
+                color: modelData.big ? mp.cap.fg : cb.containsMouse ? "#26ffffff" : "#00ffffff"
+                Behavior on color { ColorAnimation { duration: 150 } }
                 scale: cb.pressed ? 0.92 : 1
-                Behavior on scale { NumberAnimation { duration: 90 } }
+                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 Icon { anchors.centerIn: parent; name: parent.modelData.i; size: parent.modelData.big ? 28 : 24; color: parent.modelData.big ? "#111111" : mp.cap.fg }
                 MouseArea { id: cb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.a() }
             }
@@ -98,8 +142,9 @@ Card {
     }
 
     Rectangle {
+        id: words
         anchors.top: ctl.bottom; anchors.topMargin: 14
-        anchors.bottom: parent.bottom
+        height: 568 + 116 * mp.b - y
         width: parent.width; radius: 16; color: mp.cap.tileBg
         clip: true
         Text {

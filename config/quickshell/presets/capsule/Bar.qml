@@ -173,7 +173,7 @@ PanelWindow {
                 cap: bar.cap; round: true
                 active: bar.cap.panel === "power"
                 onClicked: bar.cap.toggle("power")
-                Icon { name: "power"; size: 15; color: powPill.active ? "#111111" : "#ff6b6b" }
+                Icon { name: "power"; size: 15; color: powPill.active ? "#111111" : "#ff6b6b"; Behavior on color { ColorAnimation { duration: 140 } } }
             }
         }
     }

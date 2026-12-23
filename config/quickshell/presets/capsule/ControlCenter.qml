@@ -10,7 +10,13 @@ Card {
     height: col.implicitHeight + 2 * pad
     readonly property string riceSh: Quickshell.env("HOME") + "/.config/hypr/scripts/rice.sh"
 
-    onShownChanged: if (shown) Walls.refresh()
+    onTChanged: if (t === 1) Walls.refresh()
+    Component.onCompleted: {
+        stagger([who, sound, player], 0, 1)
+        stagger(tiles.children, 3, 0.5)
+        stagger(keysGrid.children, 5, 0.35)
+        stagger([walls], 8.5, 1)
+    }
 
     Column {
         id: col
@@ -18,6 +24,7 @@ Card {
         spacing: 14
 
         Item {
+            id: who
             width: parent.width; height: 48
             ClippingRectangle {
                 id: av
@@ -42,6 +49,7 @@ Card {
                         required property var modelData
                         width: 34; height: 34; radius: 17
                         color: hb.containsMouse ? "#2affffff" : "#16ffffff"
+                        Behavior on color { ColorAnimation { duration: 150 } }
                         Icon { anchors.centerIn: parent; name: parent.modelData.i; size: 16; color: cc.cap.fg }
                         MouseArea { id: hb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { cc.cap.panel = ""; parent.modelData.a() } }
                     }
@@ -50,6 +58,7 @@ Card {
         }
 
         Column {
+            id: sound
             width: parent.width; spacing: 6
             Repeater {
                 model: [
@@ -62,7 +71,8 @@ Card {
                     Rectangle {
                         id: ib
                         width: 28; height: 28; radius: 14
-                        color: ibm.containsMouse ? "#26ffffff" : "transparent"
+                        color: ibm.containsMouse ? "#26ffffff" : "#00ffffff"
+                        Behavior on color { ColorAnimation { duration: 150 } }
                         Icon { anchors.centerIn: parent; name: parent.parent.modelData.icon(); size: 17; color: cc.cap.fg }
                         MouseArea { id: ibm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.parent.modelData.tog() }
                     }
@@ -80,6 +90,7 @@ Card {
         }
 
         Rectangle {
+            id: player
             visible: Media.has
             width: parent.width; height: 74; radius: 16
             color: cc.cap.tileBg
@@ -111,7 +122,8 @@ Card {
                     Rectangle {
                         required property var modelData
                         width: 30; height: 30; radius: 15
-                        color: mb.containsMouse ? "#26ffffff" : "transparent"
+                        color: mb.containsMouse ? "#26ffffff" : "#00ffffff"
+                        Behavior on color { ColorAnimation { duration: 150 } }
                         Icon { anchors.centerIn: parent; name: parent.modelData.i; size: 18; color: cc.cap.fg }
                         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.a() }
                     }
@@ -121,6 +133,7 @@ Card {
         }
 
         Grid {
+            id: tiles
             width: parent.width; columns: 2; spacing: 8
             readonly property real tw: (width - spacing) / 2
             Tile { cap: cc.cap; width: parent.tw; height: 58; icon: "memory"; title: "Processor"; sub: Math.round(Sys.cpu * 100) + " %"; on: Sys.cpu > 0.6 }
@@ -130,6 +143,7 @@ Card {
         }
 
         Grid {
+            id: keysGrid
             width: parent.width; columns: 4; spacing: 8
             readonly property real tw: (width - 4 * spacing) / 5
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: Notifs.dnd ? "bell_off" : "bell"; title: "Silence"; on: Notifs.dnd; onClicked: Notifs.setDnd(!Notifs.dnd) }
@@ -145,6 +159,7 @@ Card {
         }
 
         Column {
+            id: walls
             width: parent.width; spacing: 8
             Item {
                 width: parent.width; height: wt.implicitHeight
@@ -168,8 +183,9 @@ Card {
                     required property var modelData
                     width: 104; height: 64; radius: 10
                     color: "#22ffffff"
-                    border.width: modelData.path === Walls.current ? 2 : 0
-                    border.color: cc.cap.fg
+                    border.width: 2
+                    border.color: modelData.path === Walls.current ? cc.cap.fg : "#00f2f2f2"
+                    Behavior on border.color { ColorAnimation { duration: 220 } }
                     Image {
                         anchors.fill: parent
                         source: wd.modelData.thumb !== "" ? "file://" + wd.modelData.thumb : (wd.modelData.anim ? "" : "file://" + wd.modelData.path)
