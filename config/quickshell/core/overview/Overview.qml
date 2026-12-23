@@ -111,17 +111,19 @@ Scope {
     property int swIdx: 0
     property int swPending: 0
     property bool swWaiting: false
+    property bool swEarly: false
     readonly property var swList: clients.filter(c => !c.workspace.name.startsWith("special:") || c.workspace.name === "special:minimized")
                                          .slice().sort((a, b) => a.focusHistoryID - b.focusHistoryID)
     onLoaded: if (swWaiting) {
         swWaiting = false
         if (swList.length < 2 && swPending === 1) { swOpen = false; return }
         swIdx = ((swPending % Math.max(1, swList.length)) + swList.length) % Math.max(1, swList.length)
+        if (swEarly) swCommit()
     }
     function swStep(k) {
         if (!swOpen) {
             if (ovOpen) closeOverview()
-            swOpen = true; swWaiting = true; swPending = k > 0 ? 1 : -1; swIdx = 0
+            swOpen = true; swWaiting = true; swEarly = false; swAt = Qt.point(-1, -1); swPending = k > 0 ? 1 : -1; swIdx = 0
             refresh()
             return
         }
@@ -131,9 +133,15 @@ Scope {
     }
     function swCommit() {
         if (!swOpen) return
-        if (!swWaiting && swList.length > 0) focusWin(swList[swIdx])
+        if (swWaiting) { swEarly = true; return }
+        if (swList.length > 0) focusWin(swList[swIdx])
         swOpen = false
-        swWaiting = false
+    }
+    property point swAt: Qt.point(-1, -1)
+    function swHover(p, i) {
+        if (swAt.x >= 0 && Math.abs(p.x - swAt.x) + Math.abs(p.y - swAt.y) < 6) return
+        if (swAt.x >= 0) swIdx = i
+        swAt = p
     }
     function swCancel() { swOpen = false; swWaiting = false }
 
@@ -141,7 +149,7 @@ Scope {
         onPressed: root.ovOpen ? root.closeOverview() : root.openOverview() }
     GlobalShortcut { appid: "rice"; name: "switch-next"; description: "Next window"; onPressed: root.swStep(1) }
     GlobalShortcut { appid: "rice"; name: "switch-prev"; description: "Previous window"; onPressed: root.swStep(-1) }
-    GlobalShortcut { appid: "rice"; name: "switch-commit"; description: "Confirm Alt+Tab"; onPressed: root.swCommit() }
+    GlobalShortcut { appid: "rice"; name: "switch-commit"; description: "Confirm Alt+Tab"; onReleased: root.swCommit() }
 
     IpcHandler {
         target: "overview"
@@ -528,7 +536,8 @@ Scope {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: root.swIdx = sd.index
+                        onEntered: root.swHover(mapToItem(swFull, mouseX, mouseY), sd.index)
+                        onPositionChanged: m => root.swHover(mapToItem(swFull, m.x, m.y), sd.index)
                         onClicked: { root.swIdx = sd.index; root.swCommit() }
                     }
                 }
