@@ -82,7 +82,7 @@ Scope {
                             const first = (new Date(y, m, 1).getDay() + 6) % 7
                             const days = new Date(y, m + 1, 0).getDate()
                             const dim = String(ds.t.dim), fg = String(ds.t.fg)
-                            let s = "<span style='color:" + dim + "'>lu&nbsp;ma&nbsp;me&nbsp;je&nbsp;ve&nbsp;sa&nbsp;di</span><br>"
+                            let s = "<span style='color:" + dim + "'>mo&nbsp;tu&nbsp;we&nbsp;th&nbsp;fr&nbsp;sa&nbsp;su</span><br>"
                             let col = 0
                             for (let i = 0; i < first; i++) { s += "&nbsp;&nbsp;&nbsp;"; col++ }
                             for (let d = 1; d <= days; d++) {

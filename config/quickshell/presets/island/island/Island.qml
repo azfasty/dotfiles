@@ -2315,7 +2315,7 @@ Scope {
                         Row {
                             x: 10; y: 52
                             Repeater {
-                                model: ["L", "M", "M", "J", "V", "S", "D"]
+                                model: ["M", "T", "W", "T", "F", "S", "S"]
                                 Text {
                                     required property var modelData
                                     required property int index
