@@ -1,0 +1,6 @@
+# runtime state, created by install.sh / the shell
+config/quickshell/presets/*/state/*
+!config/quickshell/presets/*/state/.gitkeep
+config/hypr/rice.lua
+*.bak
+.cache/
