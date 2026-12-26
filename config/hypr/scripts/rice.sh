@@ -24,7 +24,7 @@ idle_lock=5
 idle_screen=10
 idle_sleep=0
 clipboard=1
-shot_edit=1"
+shot_edit=0"
 
 has() { command -v "$1" >/dev/null 2>&1; }
 

@@ -6,7 +6,7 @@ EDIT=$(grep -m1 '^shot_edit=' "$HOME/.config/quickshell/shared/rice.conf" 2>/dev
 
 GEOM=$(slurp) || exit 0
 
-if [ "${EDIT:-1}" = 1 ] && command -v satty >/dev/null 2>&1; then
+if [ "${EDIT:-0}" = 1 ] && command -v satty >/dev/null 2>&1; then
     grim -g "$GEOM" - | satty --filename - --output-filename "$NAME" \
         --copy-command wl-copy --early-exit --initial-tool brush
 else
