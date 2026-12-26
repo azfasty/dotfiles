@@ -17,8 +17,8 @@ Item {
     property string srcA: ""
     property string srcB: ""
     onPathChanged: {
-        if (isVideo || isGif || path === "") return
-        if (flip) srcA = "file://" + path; else srcB = "file://" + path
+        if (path === "" || /\.(mp4|webm|mkv|mov|avi|gif)$/i.test(path)) return
+        if (flip) srcB = "file://" + path; else srcA = "file://" + path
         flip = !flip
     }
     Component.onCompleted: if (!isVideo && !isGif && path !== "") { srcA = "file://" + path; flip = true }
