@@ -217,6 +217,7 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh live"))
 
 local suppressMaximizeRule = hl.window_rule({
     name  = "suppress-maximize-events",
@@ -256,6 +257,11 @@ hl.layer_rule({
 hl.layer_rule({
     name  = "shell-own-anim",
     match = { namespace = "^(blur-capsule-.*|capsule-launcher|capsule-walls|switcher)$" },
+    no_anim = true,
+})
+hl.layer_rule({
+    name  = "screenshot-no-anim",
+    match = { namespace = "^(hyprpicker|selection)$" },
     no_anim = true,
 })
 hl.layer_rule({
