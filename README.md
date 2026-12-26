@@ -154,7 +154,7 @@ kb_layout = "us",   -- "fr", "de", "us,fr"...
 | `super + shift + v` | clipboard history |
 | `super + shift + c` | color picker |
 | `super + shift + m` | mute mic |
-| `print` | screenshot (region → satty) |
+| `print` | screenshot (region → clipboard) |
 | media keys | volume, brightness, play / pause |
 
 </td></tr>
