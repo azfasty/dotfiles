@@ -45,7 +45,7 @@ font      = "jetbrains mono nerd + inter"
 
 no waybar, no rofi, no dunst. bar, launcher, notifications, osd, control center, dock, wallpaper picker, lockscreen and settings are all qml, all in one `qs` process. switching preset swaps the whole desktop without logging out.
 
-- **capsule** · outlined pill bar, tiled control center, giant block clock, macos-ish dock with a crt curve shader
+- **capsule** · outlined pill bar, tiled control center, giant block clock, macos-ish dock with icons that tilt in 3d, crt curve shader
 - **mono** · black & white terminal look. btop-style frames, fetch, graphs, character rain, 7-segment clock
 - **island** · notch-style island on top, desktop widgets, the og one
 

@@ -79,6 +79,11 @@ PanelWindow {
     readonly property int pad: 9
     readonly property int dockH: iconSize + 2 * pad
     readonly property int margin: 10
+    readonly property real maxTurn: 38
+    readonly property real maxTilt: 27
+    readonly property real thickness: 5
+    function turnOf(d, f) { return maxTurn * row.amount * f * d / (0.8 + Math.abs(d)) }
+    function tiltOf(f) { return -maxTilt * row.amount * f * Math.max(-1, Math.min(1, row.leanY / 30)) }
     function restLeft(i) { let x = 0; for (let j = 0; j < i && j < items.length; j++) x += (items[j].sep ? 13 : iconSize) + 6; return x }
     readonly property real restTotal: restLeft(items.length) + 13 + 6 + iconSize
 
@@ -137,6 +142,10 @@ PanelWindow {
             anchors.bottom: plate.bottom; anchors.bottomMargin: dk.pad
             spacing: 6
             property real mouseX: -1000
+            property real leanX: mouseX
+            property real leanY: 0
+            Behavior on leanX { enabled: row.amount > 0.05; SmoothedAnimation { velocity: -1; duration: 110 } }
+            Behavior on leanY { enabled: row.amount > 0.05; SmoothedAnimation { velocity: -1; duration: 140 } }
             property real amount: hover.containsMouse && !menu.open ? 1 : 0
             Behavior on amount { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
@@ -172,19 +181,25 @@ PanelWindow {
                         width: 1; height: dk.iconSize * 0.7
                         color: "#33ffffff"
                     }
-                    Image {
+                    Depth {
                         id: ic
                         visible: !cell.sep
                         width: dk.iconSize; height: dk.iconSize
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: cell.bounce
-                        source: cell.sep ? "" : Quickshell.iconPath(cell.modelData.icon || "", "application-x-executable")
-                        sourceSize: Qt.size(128, 128)
-                        smooth: true; mipmap: true; asynchronous: true
+                        thickness: dk.thickness
+                        turn: cell.sep ? 0 : dk.turnOf((row.leanX - dk.restLeft(cell.index) - dk.iconSize / 2) / (dk.iconSize / 2), cell.f)
+                        tilt: cell.sep ? 0 : dk.tiltOf(cell.f)
                         scale: cell.zoom * (cma.pressed ? 0.9 : 1)
                         transformOrigin: Item.Bottom
                         Behavior on scale { enabled: cma.pressed || !hover.containsMouse; SpringAnimation { spring: 5; damping: 0.3 } }
+                        Image {
+                            anchors.fill: parent
+                            source: cell.sep ? "" : Quickshell.iconPath(cell.modelData.icon || "", "application-x-executable")
+                            sourceSize: Qt.size(138, 138)
+                            smooth: true; mipmap: true; asynchronous: true
+                        }
                     }
                     Row {
                         visible: cell.running
@@ -237,17 +252,23 @@ PanelWindow {
                 readonly property real f: Math.max(0, 1 - dist / 150)
                 readonly property real zoom: 1 + 0.5 * row.amount * f * f * (3 - 2 * f)
                 width: dk.iconSize * (1 + (zoom - 1) * 0.55); height: dk.iconSize
-                Rectangle {
-                    width: dk.iconSize; height: dk.iconSize; radius: 13
+                Depth {
+                    width: dk.iconSize; height: dk.iconSize
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
                     scale: appsBtn.zoom * (ama.pressed ? 0.9 : 1)
                     transformOrigin: Item.Bottom
-                    color: hover.over === appsBtn ? "#33ffffff" : "#1fffffff"
-                    border.width: 1; border.color: "#26ffffff"
-                    Grid {
-                        anchors.centerIn: parent
-                        columns: 3; spacing: 4
-                        Repeater { model: 9; Rectangle { width: 5; height: 5; radius: 2.5; color: "#f2f2f2" } }
+                    thickness: 0
+                    turn: dk.turnOf((row.leanX - dk.restTotal + dk.iconSize / 2) / (dk.iconSize / 2), appsBtn.f)
+                    tilt: dk.tiltOf(appsBtn.f)
+                    Rectangle {
+                        anchors.fill: parent; radius: 13
+                        color: hover.over === appsBtn ? "#33ffffff" : "#1fffffff"
+                        border.width: 1; border.color: "#26ffffff"
+                        Grid {
+                            anchors.centerIn: parent
+                            columns: 3; spacing: 4
+                            Repeater { model: 9; Rectangle { width: 5; height: 5; radius: 2.5; color: "#f2f2f2" } }
+                        }
                     }
                 }
                 MouseArea {
@@ -270,6 +291,7 @@ PanelWindow {
                 const rx = mapToItem(row, mouseX, 0).x
                 row.mouseX = mapToItem(slide, mouseX, 0).x - dk.width / 2 + dk.restTotal / 2
                 const c = mouseY >= 20 ? row.childAt(rx, row.height / 2) : null
+                row.leanY = mouseY - 20 - plate.height / 2
                 over = c && (c === appsBtn || c.sep === false) ? c : null
             }
             onEntered: track()
