@@ -144,7 +144,7 @@ kb_layout = "us",   -- "fr", "de", "us,fr"...
 |---|---|
 | `super + shift + t` | **preset picker** |
 | `super + shift + p` | concert mode (fullscreen music) |
-| `super + w` | **wallpaper picker** |
+| `super + w` | **wallpaper picker** (3d on capsule) |
 | `super + shift + w` | random wallpaper |
 | `super + tab` | workspace overview |
 | `alt + tab` | 3d window switcher |

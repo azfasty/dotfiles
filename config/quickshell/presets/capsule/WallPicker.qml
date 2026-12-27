@@ -8,7 +8,7 @@ PanelWindow {
     id: wp
     property var cap
     readonly property bool shown: cap.wallsOpen
-    property string filter: ""
+    property string filter: ""          // "" tous | "recent" | nom de couleur
     property string query: ""
     property bool grid: false
     property bool searching: false
@@ -41,18 +41,17 @@ PanelWindow {
     function syncIndex() {
         const i = Math.max(0, items.findIndex(e => e.path === Walls.current))
         cur = i
-        view.currentIndex = i
         gview.currentIndex = i
     }
     function step(d) {
         if (items.length === 0) return
         if (grid) gview.currentIndex = Math.max(0, Math.min(items.length - 1, gview.currentIndex + d))
-        else d > 0 ? view.incrementCurrentIndex() : view.decrementCurrentIndex()
+        else cur = Math.max(0, Math.min(items.length - 1, cur + d))
     }
     function apply() { if (focused) { Walls.set(focused.path); cap.wallsOpen = false } }
     function setFilter(f) { filter = filter === f ? "" : f }
     onItemsChanged: Qt.callLater(syncIndex)
-    onGridChanged: { const i = cur; Qt.callLater(() => { gview.currentIndex = i; view.currentIndex = i }) }
+    onGridChanged: { const i = cur; Qt.callLater(() => { gview.currentIndex = i }) }
     onShownChanged: {
         if (shown) {
             filter = ""; query = ""; searching = false; field.text = ""
@@ -312,90 +311,19 @@ PanelWindow {
             }
         }
 
-        Item {
-            id: stage
-            width: parent.width; height: 440
-            y: parent.height * 0.56 - height / 2
-            visible: !wp.grid || opacity > 0
+        WallFlow {
+            id: flow
+            anchors.fill: parent
+            visible: opacity > 0
             opacity: gate.up && !wp.grid ? 1 : 0
-            scale: gate.up && !wp.grid ? 1 : 0.9
             Behavior on opacity { NumberAnimation { duration: 240 } }
-            Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } }
-
-            MouseArea {
-                anchors.fill: parent
-                onWheel: e => wp.step((e.angleDelta.y || e.angleDelta.x) > 0 ? -1 : 1)
-                onClicked: wp.cap.wallsOpen = false
-            }
-            PathView {
-                id: view
-                anchors.fill: parent
-                model: wp.items
-                pathItemCount: Math.max(1, Math.min(9, count))
-                preferredHighlightBegin: 0.5
-                preferredHighlightEnd: 0.5
-                highlightRangeMode: PathView.StrictlyEnforceRange
-                highlightMoveDuration: 420
-                snapMode: PathView.SnapToItem
-                maximumFlickVelocity: 2600
-                onCurrentIndexChanged: if (!wp.grid) wp.cur = currentIndex
-                path: Path {
-                    startX: -180; startY: stage.height / 2
-                    PathAttribute { name: "cw"; value: 210 }
-                    PathAttribute { name: "ch"; value: 280 }
-                    PathAttribute { name: "zz"; value: 0 }
-                    PathAttribute { name: "shade"; value: 0.6 }
-                    PathLine { x: stage.width * 0.33; y: stage.height / 2 }
-                    PathPercent { value: 0.4 }
-                    PathAttribute { name: "cw"; value: 270 }
-                    PathAttribute { name: "ch"; value: 340 }
-                    PathAttribute { name: "zz"; value: 5 }
-                    PathAttribute { name: "shade"; value: 0.3 }
-                    PathLine { x: stage.width / 2; y: stage.height / 2 }
-                    PathPercent { value: 0.5 }
-                    PathAttribute { name: "cw"; value: 560 }
-                    PathAttribute { name: "ch"; value: 400 }
-                    PathAttribute { name: "zz"; value: 10 }
-                    PathAttribute { name: "shade"; value: 0 }
-                    PathLine { x: stage.width * 0.67; y: stage.height / 2 }
-                    PathPercent { value: 0.6 }
-                    PathAttribute { name: "cw"; value: 270 }
-                    PathAttribute { name: "ch"; value: 340 }
-                    PathAttribute { name: "zz"; value: 5 }
-                    PathAttribute { name: "shade"; value: 0.3 }
-                    PathLine { x: stage.width + 180; y: stage.height / 2 }
-                    PathPercent { value: 1 }
-                    PathAttribute { name: "cw"; value: 210 }
-                    PathAttribute { name: "ch"; value: 280 }
-                    PathAttribute { name: "zz"; value: 0 }
-                    PathAttribute { name: "shade"; value: 0.6 }
-                }
-                delegate: Item {
-                    id: slot
-                    required property var modelData
-                    required property int index
-                    readonly property bool isCur: PathView.isCurrentItem
-                    width: card.width; height: card.height
-                    z: PathView.zz
-                    WallCard {
-                        id: card
-                        entry: slot.modelData
-                        cw: slot.PathView.cw
-                        ch: slot.PathView.ch
-                        shade: slot.PathView.shade
-                        hot: cma.containsMouse
-                        y: cma.containsMouse && !slot.isCur ? -8 : 0
-                        Behavior on y { SpringAnimation { spring: 4; damping: 0.3 } }
-                    }
-                    MouseArea {
-                        id: cma
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (slot.isCur) wp.apply(); else view.currentIndex = slot.index
-                    }
-                }
-            }
+            t: gate.t
+            items: wp.items
+            cur: wp.cur
+            midY: height * 0.56
+            onStep: d => wp.step(d)
+            onPicked: i => { if (i === wp.cur) wp.apply(); else wp.cur = i }
+            onAway: wp.cap.wallsOpen = false
         }
 
         Item {
@@ -447,7 +375,7 @@ PanelWindow {
 
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: wp.grid ? parent.height - 70 : stage.y + stage.height + 28
+            y: wp.grid ? parent.height - 70 : flow.midY + 248
             spacing: 6
             opacity: gate.up ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
