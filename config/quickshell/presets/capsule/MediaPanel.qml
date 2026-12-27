@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import qs.core.services
@@ -7,7 +8,7 @@ import qs.core.ui
 Card {
     id: mp
     width: 420
-    height: big ? 716 : 600
+    height: big ? 546 : 600
 
     property bool big: false
     property real b: 0
@@ -48,13 +49,59 @@ Card {
             property real lift: coverMa.pressed ? 0.97 : coverMa.containsMouse && !mp.big ? 1.03 : 1
             Behavior on lift { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             scale: (0.94 + 0.06 * mp.fresh) * lift * (1 - 0.1 * mp.flipped); opacity: 0.3 + 0.7 * mp.fresh
-            transform: Rotation {
-                origin.x: cover.width / 2; origin.y: cover.height / 2
-                axis { x: 0; y: 1; z: 0 }
-                angle: mp.turn < 90 ? mp.turn : mp.turn - 180
-            }
+            readonly property real lean: coverMa.containsMouse && !flip.running ? 1 - 0.65 * mp.b : 0
+            property real leanX: lean * (coverMa.mouseX / Math.max(1, width) * 2 - 1)
+            property real leanY: lean * (coverMa.mouseY / Math.max(1, height) * 2 - 1)
+            Behavior on leanX { SmoothedAnimation { velocity: -1; duration: 160 } }
+            Behavior on leanY { SmoothedAnimation { velocity: -1; duration: 160 } }
+            readonly property bool back: mp.turn >= 90
+            transform: [
+                Rotation {
+                    origin.x: cover.width / 2; origin.y: cover.height / 2
+                    axis { x: 1; y: 0; z: 0 }
+                    angle: -16 * cover.leanY
+                },
+                Rotation {
+                    origin.x: cover.width / 2; origin.y: cover.height / 2
+                    axis { x: 0; y: 1; z: 0 }
+                    angle: (cover.back ? mp.turn - 180 : mp.turn) + 20 * cover.leanX
+                }
+            ]
             Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(640, 640); mipmap: true; fillMode: Image.PreserveAspectCrop; asynchronous: true }
             Icon { anchors.centerIn: parent; visible: Media.art === ""; name: "music"; size: 40 + 60 * mp.b; color: "#59ffffff" }
+            Item {
+                anchors.fill: parent
+                visible: cover.back
+                Item {
+                    id: drift
+                    anchors.fill: parent
+                    readonly property bool live: cover.back && mp.shown
+                    property real beat: { const b = Media.bars; return live && b.length > 3 ? (b[0] + b[1] + b[2] + b[3]) / 4 : 0 }
+                    Behavior on beat { SmoothedAnimation { velocity: -1; duration: 160 } }
+                    scale: 1.55 + 0.16 * beat
+                    NumberAnimation on rotation { running: drift.live && Media.playing; from: 0; to: 360; duration: 60000; loops: Animation.Infinite }
+                    Image {
+                        anchors.fill: parent; source: cover.back ? Media.art : ""; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; asynchronous: true
+                        layer.enabled: cover.back
+                        layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.35; autoPaddingEnabled: false }
+                    }
+                }
+                Rectangle { anchors.fill: parent; color: "#8c000000" }
+                LiveLyrics { anchors.fill: parent; anchors.margins: 18; cap: mp.cap; shown: cover.back && mp.shown }
+            }
+            Rectangle {
+                width: parent.width * 0.55; height: parent.height * 1.8
+                anchors.verticalCenter: parent.verticalCenter
+                x: parent.width * (0.22 - 0.75 * cover.leanX)
+                rotation: 24
+                opacity: 0.2 * Math.min(1, Math.abs(cover.leanX) + Math.abs(cover.leanY))
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#00ffffff" }
+                    GradientStop { position: 0.5; color: "#ffffffff" }
+                    GradientStop { position: 1; color: "#00ffffff" }
+                }
+            }
             Rectangle { anchors.fill: parent; color: "black"; opacity: 0.55 * mp.flipped }
             MouseArea { id: coverMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.flipCover() }
         }
@@ -141,41 +188,16 @@ Card {
         }
     }
 
-    Rectangle {
+    Item {
         id: words
         anchors.top: ctl.bottom; anchors.topMargin: 14
-        height: 568 + 116 * mp.b - y
-        width: parent.width; radius: 16; color: mp.cap.tileBg
-        clip: true
-        Text {
-            anchors.centerIn: parent
-            visible: Media.lyricsState !== "ok"
-            text: Media.lyricsState === "loading" ? "Looking for lyrics…" : Media.lyricsState === "instrumental" ? "♪ Instrumental" : Media.has ? "No lyrics found" : ""
-            color: "#59ffffff"; font.family: mp.cap.sans; font.pixelSize: 13
-        }
-        ListView {
-            id: lyr
-            anchors.fill: parent; anchors.margins: 14
-            visible: Media.lyricsState === "ok"
-            model: Media.lyrics
-            spacing: 6
-            interactive: !Media.synced
-            preferredHighlightBegin: height / 2 - 14
-            preferredHighlightEnd: height / 2 + 14
-            highlightRangeMode: Media.synced ? ListView.StrictlyEnforceRange : ListView.NoHighlightRange
-            highlightMoveDuration: 380
-            currentIndex: Math.max(0, Media.lyricIndex)
-            delegate: Text {
-                required property var modelData
-                required property int index
-                readonly property bool cur: Media.synced && index === Media.lyricIndex
-                width: lyr.width; wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                text: modelData.text === "" ? "♪" : modelData.text
-                color: cur ? "#ffffff" : Media.synced && index < Media.lyricIndex ? "#59ffffff" : "#8cffffff"
-                font.family: mp.cap.sans; font.pixelSize: cur ? 16 : 14; font.weight: cur ? Font.Bold : Font.Normal
-                Behavior on color { ColorAnimation { duration: 250 } }
-            }
+        width: parent.width; height: 568 - y
+        Rectangle {
+            anchors.fill: parent
+            radius: 16; color: mp.cap.tileBg; clip: true
+            opacity: Math.max(0, 1 - 2.5 * mp.b)
+            visible: opacity > 0
+            Lyrics { anchors.fill: parent; anchors.margins: 14; cap: mp.cap; shown: !mp.big }
         }
     }
 }

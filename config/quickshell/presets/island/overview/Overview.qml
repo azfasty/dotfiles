@@ -4,11 +4,13 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
+import QtQuick.Effects
 import qs.core.ui
 
 Scope {
     id: root
     readonly property string dir: decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, "").replace(/\/$/, ""))
+
 
     readonly property string home: Quickshell.env("HOME")
     property color accent: "#c4b5fd"
@@ -124,7 +126,7 @@ Scope {
     function swStep(k) {
         if (!swOpen) {
             if (ovOpen) closeOverview()
-            swOpen = true; swWaiting = true; swEarly = false; swAt = Qt.point(-1, -1); swPending = k > 0 ? 1 : -1; swIdx = 0
+            swOpen = true; swWaiting = true; swEarly = false; swPending = k > 0 ? 1 : -1; swIdx = 0
             refresh()
             return
         }
@@ -137,12 +139,6 @@ Scope {
         if (swWaiting) { swEarly = true; return }
         if (swList.length > 0) focusWin(swList[swIdx])
         swOpen = false
-    }
-    property point swAt: Qt.point(-1, -1)
-    function swHover(p, i) {
-        if (swAt.x >= 0 && Math.abs(p.x - swAt.x) + Math.abs(p.y - swAt.y) < 6) return
-        if (swAt.x >= 0) swIdx = i
-        swAt = p
     }
     function swCancel() { swOpen = false; swWaiting = false }
 
@@ -158,6 +154,7 @@ Scope {
         function next(): void { root.swStep(1) }
         function prev(): void { root.swStep(-1) }
         function commit(): void { root.swCommit() }
+        function cancel(): void { root.swCancel() }
     }
 
     component WinThumb: ClippingRectangle {
@@ -447,14 +444,14 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "switcher"
         WlrLayershell.keyboardFocus: root.swOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        mask: Region { item: root.swOpen ? swFull : swBox }
+        mask: Region { item: root.swOpen ? swFull : null }
 
-        Stage { id: swStage; view: swWin; want: root.swOpen && !root.swWaiting; inMs: 320; outMs: 170 }
+        Stage { id: swStage; view: swWin; want: root.swOpen && !root.swWaiting; inMs: 520; outMs: 190 }
         Item {
             id: swFull
             anchors.fill: parent
             focus: root.swOpen
-            Keys.onReleased: e => { if (e.key === Qt.Key_Alt || e.key === Qt.Key_Meta) { root.swCommit(); e.accepted = true } }
+            Keys.onReleased: e => { if (e.key === Qt.Key_Alt || e.key === Qt.Key_Meta || e.key === Qt.Key_Super_L) { root.swCommit(); e.accepted = true } }
             Keys.onPressed: e => {
                 if (e.key === Qt.Key_Escape) root.swCancel()
                 else if (e.key === Qt.Key_Right) root.swStep(1)
@@ -463,81 +460,134 @@ Scope {
                 else return
                 e.accepted = true
             }
-            MouseArea { anchors.fill: parent; enabled: root.swOpen; onClicked: root.swCancel() }
+            MouseArea {
+                anchors.fill: parent; enabled: root.swOpen
+                property real turned: 0
+                onClicked: root.swCancel()
+                onWheel: w => {
+                    turned += w.angleDelta.y + w.angleDelta.x
+                    if (Math.abs(turned) >= 120) { root.swStep(turned < 0 ? 1 : -1); turned = 0 }
+                }
+            }
         }
 
-        Rectangle {
-            id: swBox
-            anchors.centerIn: parent
-            readonly property int n: root.swList.length
-            width: Math.min(parent.width - 120, Math.max(1, n) * 216 + 28)
-            height: 210
-            radius: 26
-            color: Qt.rgba(0.07, 0.07, 0.09, 0.78)
-            border.width: 1; border.color: "#22ffffff"
-            opacity: Math.min(1, swStage.t * 1.4)
-            scale: 0.93 + 0.07 * swStage.t
-            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Item {
+            id: flow
+            anchors.fill: parent
+            property real pos: root.swIdx
+            Behavior on pos { enabled: swStage.t > 0.02; SpringAnimation { spring: 4.2; damping: 0.42; epsilon: 0.002 } }
+            readonly property real eye: 1500
+            readonly property real cardH: height * 0.46
+            readonly property real maxW: width * 0.46
+            readonly property var chosen: root.swList.length > 0 ? root.swList[Math.min(root.swIdx, root.swList.length - 1)] : null
 
-            ListView {
-                id: swView
-                anchors.fill: parent; anchors.margins: 14
-                orientation: ListView.Horizontal
-                spacing: 16
-                clip: true
+            Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.62 * Math.min(1, swStage.t * 1.4) }
+
+            function move(x, y, z) { return Qt.matrix4x4(1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1) }
+            function turnY(deg) { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return Qt.matrix4x4(c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1) }
+            function turnX(deg) { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return Qt.matrix4x4(1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1) }
+            readonly property matrix4x4 seen: move(width / 2, height * 0.46, 0).times(Qt.matrix4x4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, -1 / eye, 1))
+
+            Repeater {
                 model: root.swList
-                onModelChanged: currentIndex = root.swIdx
-                onCountChanged: currentIndex = root.swIdx
-                Connections { target: root; function onSwIdxChanged() { swView.currentIndex = root.swIdx } }
-                highlightMoveDuration: 180
-                highlightFollowsCurrentItem: true
-                preferredHighlightBegin: width / 2 - 100; preferredHighlightEnd: width / 2 + 100
-                highlightRangeMode: ListView.ApplyRange
-                highlight: Rectangle {
-                    width: 200; height: 182; radius: 16
-                    color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.28)
-                    border.width: 2; border.color: root.accent
-                }
                 delegate: Item {
-                    id: sd
+                    id: card
                     required property var modelData
                     required property int index
-                    width: 200; height: 182
+                    readonly property bool mini: modelData.workspace.name === "special:minimized"
+                    readonly property real d: index - flow.pos
+                    readonly property real near: Math.max(-1, Math.min(1, d))
+                    readonly property real far: Math.abs(d) - Math.abs(near)
+                    readonly property real ratio: Math.max(0.45, Math.min(2.4, modelData.size[0] / Math.max(1, modelData.size[1])))
+                    readonly property bool front: index === root.swIdx
+                    readonly property real mx: front && ma.containsMouse ? ma.mouseX / width * 2 - 1 : 0
+                    readonly property real my: front && ma.containsMouse ? ma.mouseY / height * 2 - 1 : 0
+                    property real leanX: mx
+                    property real leanY: my
+                    Behavior on leanX { SmoothedAnimation { velocity: -1; duration: 180 } }
+                    Behavior on leanY { SmoothedAnimation { velocity: -1; duration: 180 } }
+
+                    width: Math.min(flow.maxW, flow.cardH * ratio)
+                    height: width / ratio
+                    z: -Math.abs(d)
+                    visible: opacity > 0.01
+                    opacity: Math.min(1, swStage.t * 1.6) * Math.max(0, Math.min(1, 5.2 - Math.abs(d)))
+                    transform: Matrix4x4 {
+                        matrix: flow.seen
+                            .times(flow.move((card.near * flow.width * 0.29 + (card.d < 0 ? -1 : 1) * card.far * flow.width * 0.095) * (0.35 + 0.65 * swStage.t), 40 * (1 - swStage.t), -Math.abs(card.near) * 330 - card.far * 90 - 500 * (1 - swStage.t)))
+                            .times(flow.turnX(-6 * card.leanY))
+                            .times(flow.turnY(-54 * card.near + 9 * card.leanX))
+                            .times(flow.move(-card.width / 2, -card.height / 2, 0))
+                    }
+
                     WinThumb {
-                        x: 10; y: 10; width: 180; height: 112
-                        client: sd.modelData
-                        live: swWin.visible
-                        iconSize: 44
-                        opacity: sd.modelData.workspace.name === "special:minimized" ? 0.6 : 1
+                        id: shot
+                        anchors.fill: parent
+                        radius: 16
+                        client: card.modelData
+                        live: swWin.visible && Math.abs(card.d) < 2.5
+                        iconSize: 72
+                    }
+                    Rectangle { anchors.fill: parent; radius: 16; color: "black"; opacity: Math.min(0.6, 0.2 * Math.abs(card.near) + 0.12 * card.far + (card.mini ? 0.2 : 0)) }
+                    Rectangle {
+                        anchors.fill: parent; radius: 16; color: "transparent"
+                        border.width: 2
+                        border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 1 - Math.abs(card.near))
+                    }
+                    Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.width: 1; border.color: "#4dffffff"; opacity: Math.abs(card.near) }
+                    ShaderEffectSource {
+                        id: mirror
+                        sourceItem: shot
+                        width: parent.width; height: parent.height
+                        textureMirroring: ShaderEffectSource.NoMirroring
+                        visible: false
                     }
                     Rectangle {
-                        visible: sd.modelData.workspace.name !== "special:minimized"
-                        x: 16; y: 16; height: 18; width: wsT.implicitWidth + 10; radius: 9
-                        color: "#aa000000"
-                        Text { id: wsT; anchors.centerIn: parent; text: sd.modelData.workspace.name; color: "white"; font.family: "Inter"; font.pixelSize: 10; font.weight: Font.Bold }
+                        id: fade
+                        width: parent.width; height: parent.height
+                        visible: false; layer.enabled: true
+                        gradient: Gradient { GradientStop { position: 0; color: "white" } GradientStop { position: 0.32; color: "transparent" } }
                     }
-                    Rectangle {
-                        visible: sd.modelData.workspace.name === "special:minimized"
-                        x: 16; y: 16; height: 18; width: minT.implicitWidth + 12; radius: 9
-                        color: "#aa000000"
-                        Text { id: minT; anchors.centerIn: parent; text: "minimized"; color: "white"; font.family: "Inter"; font.pixelSize: 10 }
-                    }
-                    Row {
-                        x: 12; y: 132; spacing: 8
-                        IconImage { implicitSize: 22; source: root.iconFor(sd.modelData.class); anchors.verticalCenter: parent.verticalCenter }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            Text { width: 146; text: root.nameFor(sd.modelData); color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Text { width: 146; text: sd.modelData.title; color: "#99ffffff"; font.family: "Inter"; font.pixelSize: 10; elide: Text.ElideRight }
-                        }
+                    MultiEffect {
+                        y: parent.height + 10
+                        width: parent.width; height: parent.height
+                        source: mirror
+                        maskEnabled: true; maskSource: fade
+                        maskThresholdMin: 0.5; maskSpreadAtMin: 1
+                        opacity: 0.22 * (1 - 0.5 * Math.abs(card.near))
                     }
                     MouseArea {
+                        id: ma
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: root.swHover(mapToItem(swFull, mouseX, mouseY), sd.index)
-                        onPositionChanged: m => root.swHover(mapToItem(swFull, m.x, m.y), sd.index)
-                        onClicked: { root.swIdx = sd.index; root.swCommit() }
+                        onClicked: { root.swIdx = card.index; root.swCommit() }
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: parent.height * 0.8
+                width: label.width + 36; height: 60; radius: 20
+                color: "#e6141417"; border.width: 1; border.color: "#2effffff"
+                visible: flow.chosen !== null
+                opacity: Math.min(1, swStage.t * 1.4)
+                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Row {
+                    id: label
+                    anchors.centerIn: parent
+                    spacing: 12
+                    IconImage { implicitSize: 32; anchors.verticalCenter: parent.verticalCenter; source: flow.chosen ? root.iconFor(flow.chosen.class) : "" }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text { text: flow.chosen ? root.nameFor(flow.chosen) : ""; color: "white"; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text {
+                            width: Math.min(implicitWidth, 460); elide: Text.ElideRight; textFormat: Text.PlainText
+                            text: !flow.chosen ? "" : (flow.chosen.workspace.name === "special:minimized" ? "Minimized" : "Workspace " + flow.chosen.workspace.name) + "   ·   " + flow.chosen.title
+                            color: "#99ffffff"; font.family: "Inter"; font.pixelSize: 12
+                        }
                     }
                 }
             }
