@@ -1,3 +1,5 @@
+import qs.core.services
+import qs.core.ui
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -12,6 +14,7 @@ import QtQuick.Shapes
 
 Scope {
     id: root
+
     readonly property string dir: decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, "").replace(/\/$/, ""))
 
     component UiIcon: Item {
@@ -691,6 +694,7 @@ Scope {
     readonly property string home: Quickshell.env("HOME")
     readonly property var enLocale: Qt.locale("en_US")
     readonly property string wallStateFile: home + "/.config/quickshell/shared/wallpaper.txt"
+
     readonly property var wallDirs: [home + "/Pictures/Wallpapers"]
 
     property int level: 0
@@ -709,6 +713,7 @@ Scope {
     property string notifBody: ""
     property string notifEntry: ""
     property string notifIcon: ""
+    property int notifId: -1
 
     ListModel { id: notifs }
     property var notifObjs: ({})
@@ -740,9 +745,15 @@ Scope {
         for (var i = notifs.count - 1; i >= 0; i--) dropNotif(i)
         unread = 0
     }
+
+    function runDefault(id) {
+        var acts = notifObjs[id] ? notifObjs[id].actions : []
+        for (var i = 0; i < acts.length; i++) if (acts[i].identifier === "default") { acts[i].invoke(); return }
+    }
     function openNotif(i) {
         var it = notifs.get(i)
         Quickshell.execDetached(["bash", root.dir + "/notif-goto.sh", it.app, it.entry])
+        runDefault(it.nid)
         dropNotif(i)
         level = 0
     }
@@ -804,6 +815,7 @@ Scope {
     property var audio: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
 
     property string mode: (popup !== "" && level < 2) ? popup
+                        : level === 5 ? "shelf"
                         : level === 4 ? "center"
                         : level === 3 ? "settings"
                         : level === 2 ? ((hasMedia && tab === "media") ? "mediapanel" : "panel")
@@ -821,6 +833,12 @@ Scope {
         if (level === 2) refreshWalls()
         if (level !== 2) playerMenuOpen = false
         prevLevel = level
+        Shelf.open = level === 5
+    }
+
+    Connections {
+        target: Shelf
+        function onOpenChanged() { if (Shelf.open) { root.popup = ""; root.level = 5 } else if (root.level === 5) root.level = 0 }
     }
 
     property color accent: "#c4b5fd"
@@ -1044,6 +1062,7 @@ Scope {
 
     function gotoNotif() {
         Quickshell.execDetached(["bash", root.dir + "/notif-goto.sh", notifApp, notifEntry])
+        runDefault(notifId)
     }
 
     Timer { id: popupTimer; onTriggered: root.popup = "" }
@@ -1071,11 +1090,12 @@ Scope {
     NotificationServer {
         bodySupported: true
         imageSupported: true
-        actionsSupported: false
+        actionsSupported: true
         onNotification: n => {
             n.tracked = true
             var icon = root.notifIconOf(n)
             root.notifObjs[n.id] = n
+
             for (var i = 0; i < notifs.count; i++)
                 if (notifs.get(i).nid === n.id) { notifs.remove(i); break }
             notifs.insert(0, { nid: n.id, app: n.appName || "", entry: n.desktopEntry || "",
@@ -1090,6 +1110,7 @@ Scope {
             })
             if (root.level !== 4) root.unread++
             if (root.dnd && n.urgency !== NotificationUrgency.Critical) return
+            root.notifId = n.id
             root.notifApp = n.appName
             root.notifEntry = n.desktopEntry
             root.notifTitle = n.summary
@@ -1124,6 +1145,7 @@ Scope {
         wallpaperColorProc.running = true
     }
     onCurrentWallChanged: { sampleWallpaperColor(); riceColors.restart() }
+
     Timer {
         id: riceColors
         interval: 600
@@ -1166,6 +1188,7 @@ Scope {
         function multimedia(): void { root.tab = "media"; root.level = 2 }
         function toggleVisible(): void { root.toggleVisible() }
     }
+
     IpcHandler {
         target: "walls"
         function toggle(): void { if (root.level === 2 && root.tab === "panel") root.level = 0; else { root.level = 2; root.tab = "panel" } }
@@ -1206,6 +1229,7 @@ Scope {
     }
     function checkDeskClock() { if (dcProc.running) dcAgain = true; else dcProc.running = true }
     Timer { id: dcDebounce; interval: 120; onTriggered: root.checkDeskClock() }
+
     Timer { running: true; repeat: true; interval: 3000; onTriggered: root.checkDeskClock() }
     Connections {
         target: Hyprland
@@ -1225,6 +1249,7 @@ Scope {
         interval: 1000
         onTriggered: Quickshell.execDetached(root.leaveCmd)
     }
+
     Timer {
         id: leaveReset
         interval: 7000
@@ -1280,7 +1305,7 @@ Scope {
     }
 
     PanelWindow {
-        visible: root.level > 0
+        visible: root.level > 0 && root.level !== 5
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -1303,7 +1328,15 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: netView.typing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        mask: Region { item: island }
+
+        mask: Region { item: island; Region { item: strip } }
+        Item {
+            id: strip
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.showing ? 640 : 0; height: root.showing ? root.barHeight : 0
+            ShelfDrop { anchors.fill: parent }
+        }
+
         Region { id: islandBlur; item: island; radius: island.radius }
         BackgroundEffect.blurRegion: island.y + island.height > 2 ? islandBlur : null
 
@@ -1329,6 +1362,7 @@ Scope {
             readonly property bool bump: islandMouse.containsMouse && small
 
             width: (root.mode === "settings" ? 600
+                  : root.mode === "shelf"   ? 560
                   : root.mode === "center"  ? 720
                   : root.mode === "mic"     ? 200
                   : root.mode === "mediapanel" ? 860
@@ -1337,8 +1371,9 @@ Scope {
                   : root.mode === "compact" ? 210
                   : root.mode === "volume"  ? 250
                   : root.mode === "notif"   ? 380
-                  : (root.micMuted || root.unread > 0) ? 150 : 120) + (bump ? 16 : 0)
+                  : (root.micMuted || root.unread > 0 || Shelf.count > 0) ? 150 : 120) + (bump ? 16 : 0)
             height: (root.mode === "settings" ? 480
+                  : root.mode === "shelf"   ? 192
                   : root.mode === "center"  ? 430
                   : root.mode === "mic"     ? 44
                   : root.mode === "mediapanel" ? 348
@@ -1382,6 +1417,14 @@ Scope {
                     }
                     else if (root.mode === "media") root.level = 0
                 }
+            }
+
+            UiView {
+                id: shelfView
+                width: 560; height: 192
+                anchors.horizontalCenter: parent.horizontalCenter
+                shown: root.mode === "shelf"
+                ShelfView { y: 8; width: 560; height: 178; fg: "white"; dim: "#99ffffff"; sans: "Inter" }
             }
 
             UiView {
@@ -1768,6 +1811,7 @@ Scope {
                                     elide: Text.ElideMiddle
                                 }
                             }
+
                             Rectangle {
                                 visible: tile.modelData.anim
                                 x: 6; y: parent.height - height - 6
@@ -2222,6 +2266,18 @@ Scope {
                     scale: root.micMuted ? 1 : 0.4
                     Behavior on opacity { NumberAnimation { duration: 200 } }
                     Behavior on scale { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.005 } }
+                }
+
+                Item {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 54; height: 30
+                    visible: Shelf.count > 0
+                    Row {
+                        anchors.centerIn: parent; spacing: 5
+                        Icon { name: "tray"; size: 14; color: "white"; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: Shelf.count; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Shelf.toggle() }
                 }
                 Rectangle {
                     x: island.width - 22; y: 11; width: 8; height: 8; radius: 4

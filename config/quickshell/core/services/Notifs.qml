@@ -1,4 +1,5 @@
 pragma Singleton
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -44,11 +45,18 @@ Singleton {
         for (let i = history.count - 1; i >= 0; i--) dismiss(history.get(i).nid)
         unread = 0
     }
+
+    function runDefault(id) {
+        const acts = objs[id] ? objs[id].actions : []
+        for (let i = 0; i < acts.length; i++) if (acts[i].identifier === "default") { acts[i].invoke(); return }
+    }
+
     function open(id) {
         const i = indexOf(id)
         if (i < 0) return
         const it = history.get(i)
         Quickshell.execDetached(["bash", dir + "/notif-goto.sh", it.app, it.entry])
+        runDefault(id)
         dismiss(id)
     }
     function ago(ms, now) {
@@ -71,7 +79,7 @@ Singleton {
     NotificationServer {
         bodySupported: true
         imageSupported: true
-        actionsSupported: false
+        actionsSupported: true
         onNotification: x => {
             x.tracked = true
             const item = { nid: x.id, app: x.appName || "", entry: x.desktopEntry || "",

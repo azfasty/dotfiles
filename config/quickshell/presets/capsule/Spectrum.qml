@@ -21,7 +21,6 @@ Item {
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
 
-    // same squares as the clock, lit from the bottom
     Loader {
         anchors.fill: parent
         active: sp.look === "blocks" && sp.visible
@@ -63,7 +62,6 @@ Item {
         }
     }
 
-    // thin lines, mirrored around the middle
     Loader {
         anchors.fill: parent
         active: sp.look === "bars" && sp.visible
@@ -83,7 +81,6 @@ Item {
         }
     }
 
-    // one soft line
     Loader {
         anchors.fill: parent
         active: sp.look === "wave" && sp.visible

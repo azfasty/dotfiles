@@ -101,7 +101,7 @@ def tone(e, dh=0.0):
     l = max(0.58, min(0.72, l))
     r, g, b = colorsys.hls_to_rgb(h, l, s)
     return "%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
-if not best or best[0][0] < 1.5:          # image presque grise : accent neutre
+if not best or best[0][0] < 1.5:
     print("aeb6c8\n7f8aa3")
 else:
     a = best[0]

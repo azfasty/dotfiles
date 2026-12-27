@@ -155,8 +155,8 @@ Card {
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "palette"; title: "Presets"; onClicked: { cc.cap.panel = ""; Quickshell.execDetached(["qs", "ipc", "call", "presets", "open"]) } }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "dock"; title: "Dock"; on: !cc.cap.dockHidden; onClicked: cc.cap.dockHidden = !cc.cap.dockHidden }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "music"; title: "Lyrics"; on: cc.cap.lyricsOn; onClicked: cc.cap.setLyrics(!cc.cap.lyricsOn) }
+            Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "layers"; title: "Parallax"; on: cc.cap.driftOn; onClicked: cc.cap.setDrift(!cc.cap.driftOn) }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "monitor"; title: "Curved"; on: cc.cap.curveOn; onClicked: cc.cap.setCurve(!cc.cap.curveOn) }
-            Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "apps"; title: "Apps"; onClicked: { cc.cap.panel = ""; Quickshell.execDetached(["qs", "ipc", "call", "launcher", "open"]) } }
         }
 
         Column {

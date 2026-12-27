@@ -1,71 +1,74 @@
 import QtQuick
-import QtMultimedia
 import Quickshell
+import Quickshell.Io
 import qs.core.services
 
 Item {
     id: root
     property string fallback: ""
     property real dim: 0
+    property bool drift: false
+    property int span: 1500
     readonly property string path: Walls.current !== "" ? Walls.current : fallback
-    readonly property bool isVideo: /\.(mp4|webm|mkv|mov|avi)$/i.test(path)
-    readonly property bool isGif: /\.gif$/i.test(path)
 
-    Rectangle { anchors.fill: parent; color: "#000000" }
+    property Item cur: a
+    readonly property Item other: cur === a ? b : a
+    property bool melting: false
+    property vector2d origin: Qt.vector2d(0.5, 0.5)
 
-    property bool flip: false
-    property string srcA: ""
-    property string srcB: ""
-    onPathChanged: {
-        if (path === "" || /\.(mp4|webm|mkv|mov|avi|gif)$/i.test(path)) return
-        if (flip) srcB = "file://" + path; else srcA = "file://" + path
-        flip = !flip
+    onPathChanged: change()
+    Component.onCompleted: change()
+    function change() {
+        if (path === "") return
+        if (melting) { melt.stop(); settle() }
+        if (cur.path === "") { cur.path = path; return }
+        late.stop()
+        if (cur.path === path) { other.path = ""; return }
+        other.path = path
+        late.restart()
+        mouse.running = true
     }
-    Component.onCompleted: if (!isVideo && !isGif && path !== "") { srcA = "file://" + path; flip = true }
-
-    Image {
-        id: imgA
-        anchors.fill: parent
-        source: root.srcA
-        sourceSize: Qt.size(root.width, root.height)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false
-        opacity: root.flip && status === Image.Ready && !root.isVideo && !root.isGif ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+    function arrive() {
+        if (melting || other.path === "" || other.path !== path) return
+        late.stop()
+        if (width < 1) { settle(); return }
+        melting = true
+        melt.restart()
     }
-    Image {
-        id: imgB
-        anchors.fill: parent
-        source: root.srcB
-        sourceSize: Qt.size(root.width, root.height)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false
-        opacity: !root.flip && status === Image.Ready && !root.isVideo && !root.isGif ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
-    }
-    AnimatedImage {
-        anchors.fill: parent
-        visible: root.isGif
-        source: root.isGif ? "file://" + root.path : ""
-        fillMode: Image.PreserveAspectCrop
-        playing: visible
-    }
-    Loader {
-        anchors.fill: parent
-        active: root.isVideo
-        sourceComponent: Item {
-            MediaPlayer {
-                source: "file://" + root.path
-                loops: MediaPlayer.Infinite
-                videoOutput: out
-                audioOutput: AudioOutput { muted: true }
-                Component.onCompleted: play()
-                onSourceChanged: play()
+    function settle() { cur = other; other.path = ""; melting = false }
+    Timer { id: late; interval: 3000; onTriggered: root.arrive() }
+    Process {
+        id: mouse
+        command: ["hyprctl", "cursorpos"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = text.trim().split(",").map(Number)
+                const x = (p[0] - Screen.virtualX) / root.width, y = (p[1] - Screen.virtualY) / root.height
+                root.origin = x >= 0 && x <= 1 && y >= 0 && y <= 1 ? Qt.vector2d(x, y) : Qt.vector2d(0.5, 0.5)
             }
-            VideoOutput { id: out; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop }
         }
     }
+    NumberAnimation { id: melt; target: drop; property: "progress"; from: 0; to: 1; duration: root.span; easing.type: Easing.InOutSine; onFinished: root.settle() }
+
+    Rectangle { anchors.fill: parent; color: "#000000" }
+    Item {
+        id: scene
+        anchors.fill: parent
+        readonly property bool bent: root.drift && Drift.zoom > 1
+        WallSlot { id: a; anchors.fill: parent; visible: root.cur === a || root.melting; onReadyChanged: if (ready && root.other === a) root.arrive() }
+        WallSlot { id: b; anchors.fill: parent; visible: root.cur === b || root.melting; onReadyChanged: if (ready && root.other === b) root.arrive() }
+        ShaderEffect {
+            id: drop
+            anchors.fill: parent
+            visible: root.melting
+            property var before: ShaderEffectSource { sourceItem: root.melting ? root.cur : null; hideSource: true }
+            property var after: ShaderEffectSource { sourceItem: root.melting ? root.other : null; hideSource: true }
+            property real progress: 0
+            property real aspect: width / Math.max(1, height)
+            property vector2d origin: root.origin
+            fragmentShader: Qt.resolvedUrl("../shaders/drop.frag.qsb")
+        }
+    }
+    DriftView { anchors.fill: parent; visible: scene.bent; source: ShaderEffectSource { sourceItem: scene.bent ? scene : null; hideSource: true } }
     Rectangle { anchors.fill: parent; color: "#000000"; opacity: root.dim }
 }

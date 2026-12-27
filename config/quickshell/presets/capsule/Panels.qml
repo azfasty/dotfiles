@@ -20,6 +20,7 @@ Scope {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "blur-capsule-panels"
         WlrLayershell.keyboardFocus: ps.cap.panel !== "" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
         mask: Region { item: below }
         Item { id: below; y: ps.cap.barH; width: parent.width; height: parent.height - ps.cap.barH }
 
@@ -29,6 +30,7 @@ Scope {
             function onPanelChanged() {
                 const c = ({ control: control, calendar: calendar, media: media, power: power, settings: setCard })[ps.cap.panel]
                 if (!c) return
+
                 shell.cur = c
                 keys.forceActiveFocus()
             }
@@ -70,6 +72,7 @@ Scope {
                 Item {
                     anchors.fill: parent
                     clip: true
+
                     Item {
                         x: -shell.x; y: -shell.y
                         width: keys.width; height: keys.height
@@ -127,29 +130,8 @@ Scope {
         }
     }
 
-    property bool leaving: false
     property string leaveId: ""
-    Connections { target: ps.cap; function onLeaveRequested(id) { ps.leaveId = id; ps.leaving = true; leaveRun.restart(); leaveReset.restart() } }
-    Timer { id: leaveRun; interval: 900; onTriggered: Power.run(ps.leaveId) }
-    Timer { id: leaveReset; interval: 7000; onTriggered: ps.leaving = false }
-    Variants {
-        model: Quickshell.screens
-        PanelWindow {
-            required property var modelData
-            screen: modelData
-            visible: ps.leaving || veil.opacity > 0.01
-            anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "capsule-leave"
-            Rectangle {
-                id: veil
-                anchors.fill: parent; color: "black"
-                opacity: ps.leaving ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: ps.leaving ? 800 : 300; easing.type: Easing.InOutCubic } }
-                MouseArea { anchors.fill: parent; enabled: ps.leaving }
-            }
-        }
-    }
+    Connections { target: ps.cap; function onLeaveRequested(id) { ps.leaveId = id; tv.start(); leaveReset.restart() } }
+    TvOff { id: tv; onFinished: Power.run(ps.leaveId) }
+    Timer { id: leaveReset; interval: 8000; onTriggered: tv.cancel() }
 }

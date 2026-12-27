@@ -33,7 +33,9 @@ Scope {
     function leave(id) { leaveRequested(id) }
     function toggle(p) { panel = panel === p ? "" : p }
     function openSettings(tab) { settingsTab = tab; panel = "settings" }
+
     property bool wallsOpen: false
+
     property bool curveOn: true
     FileView {
         path: Quickshell.shellPath("presets/capsule/state/curve-off")
@@ -45,6 +47,7 @@ Scope {
     }
     function setCurve(on) {
         curveOn = on
+
         Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/curve.sh", on ? "on" : "off"])
     }
     function openWalls() { panel = ""; wallsOpen = true }
@@ -80,6 +83,7 @@ Scope {
         function close(): void { preset.wallsOpen = false }
         function random(): void { Walls.refresh(); Walls.random() }
     }
+
     readonly property var vizLooks: ["blocks", "bars", "wave", "off"]
     property string viz: "blocks"
     FileView {
@@ -101,10 +105,15 @@ Scope {
     }
 
     property bool lyricsOn: true
+    property bool driftOn: true
     property bool concert: false
+    Binding { target: Drift; property: "on"; value: preset.driftOn }
     FileView { id: lyricsFile; path: Quickshell.shellPath("presets/capsule/state/lyrics"); printErrors: false; onLoaded: preset.lyricsOn = text().trim() !== "off" }
+    FileView { id: driftFile; path: Quickshell.shellPath("presets/capsule/state/drift"); printErrors: false; onLoaded: preset.driftOn = text().trim() !== "off" }
+    function setDrift(on) { driftOn = on; driftFile.setText(on ? "on\n" : "off\n") }
     function setLyrics(on) { lyricsOn = on; lyricsFile.setText(on ? "on\n" : "off\n") }
     IpcHandler { target: "lyrics"; function toggle(): void { preset.setLyrics(!preset.lyricsOn) } }
+    IpcHandler { target: "drift"; function toggle(): void { preset.setDrift(!preset.driftOn) } }
     IpcHandler {
         target: "concert"
         function toggle(): void { preset.panel = ""; preset.concert = !preset.concert }
@@ -121,7 +130,12 @@ Scope {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "capsule-wall"
             color: "black"
-            Wallpaper { anchors.fill: parent; dim: 0.08; fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/wallhaven-xe9y23.png" }
+            Wallpaper { anchors.fill: parent; dim: 0.08; drift: true; fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/wallhaven-xe9y23.png" }
+            HoverHandler {
+                enabled: preset.driftOn
+                onPointChanged: { Drift.x = point.position.x / parent.width * 2 - 1; Drift.y = point.position.y / parent.height * 2 - 1 }
+                onHoveredChanged: if (!hovered) Drift.rest()
+            }
         }
     }
 
@@ -134,6 +148,7 @@ Scope {
     Dock { cap: preset }
     Overview {}
     Concert { cap: preset }
+    ShelfPanel { cap: preset }
     LazyLoader {
         active: preset.lyricsOn
         DeskLyrics { cap: preset }

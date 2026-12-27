@@ -21,6 +21,8 @@ PanelWindow {
     Component.onCompleted: { Sys.users++; Net.users++ }
     Component.onDestruction: { Sys.users--; Net.users-- }
 
+    ShelfDrop { anchors.fill: parent }
+
     Item {
         id: content
         anchors.fill: parent
@@ -44,11 +46,11 @@ PanelWindow {
                 onClicked: bar.cap.toggle("control")
                 Icon { name: "tune"; size: 15; color: parent.parent.ink }
             }
-            // the clock leaves its place smoothly, so what follows slides instead of jumping
+
             Row {
                 Item {
                     id: clockSlot
-                    // the desktop already shows the time: only needed over a window
+
                     readonly property bool needed: !bar.cap.deskOn || Hypr.activeWindows > 0 || bar.cap.panel === "calendar"
                     property real k: needed ? 1 : 0
                     Behavior on k { NumberAnimation { duration: 460; easing.type: Easing.InOutQuad } }
@@ -117,6 +119,15 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
+            Pill {
+                id: shelfPill
+                cap: bar.cap
+                visible: Shelf.count > 0
+                active: Shelf.open
+                onClicked: Shelf.toggle()
+                Icon { name: "tray"; size: 14; color: shelfPill.ink; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: Shelf.count; color: shelfPill.ink; font.family: bar.cap.mono; font.pixelSize: 12 }
+            }
             Pill {
                 id: mediaPill
                 cap: bar.cap

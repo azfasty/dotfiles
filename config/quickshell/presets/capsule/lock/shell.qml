@@ -12,6 +12,7 @@ ShellRoot {
     readonly property real dim: 0.08
     readonly property int idleSeconds: 15
 
+
     readonly property string userName: Quickshell.env("USER") || "user"
 
     property color accent: "#c4b5fd"
@@ -36,7 +37,7 @@ ShellRoot {
     property bool leaving: false
     property var pendingCmd: []
     readonly property bool fading: unlocking || leaving
-    property real revealOpacity: 1.0
+    property real reveal: 0
 
     function wake() {
         active = true
@@ -70,7 +71,8 @@ ShellRoot {
         leaveReset.restart()
     }
 
-    Timer { id: leaveTimer; interval: 1000; onTriggered: Quickshell.execDetached(root.pendingCmd) }
+    Timer { id: leaveTimer; interval: 1250; onTriggered: Quickshell.execDetached(root.pendingCmd) }
+
     Timer { id: leaveReset; interval: 7000; onTriggered: root.leaving = false }
 
     Timer {
@@ -121,19 +123,19 @@ done
 
     Timer {
         id: unlockTimer
-        interval: 620
+        interval: 600
         onTriggered: { lock.locked = false; revealAnim.start() }
     }
     NumberAnimation {
         id: revealAnim
-        target: root; property: "revealOpacity"
-        to: 0; duration: 750
-        easing.type: Easing.InOutCubic
+        target: root; property: "reveal"
+        from: 0.1; to: 1; duration: 950
+        easing.type: Easing.OutSine
         onFinished: {
             root.unlocking = false
             root.active = false
             root.password = ""
-            root.revealOpacity = 1.0
+
             Qt.quit()
         }
     }
@@ -150,7 +152,22 @@ done
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "lock-reveal"
             mask: Region {}
-            Rectangle { anchors.fill: parent; color: "#05070f"; opacity: root.revealOpacity }
+            Item {
+                id: cover
+                anchors.fill: parent
+                LiveWallpaper { id: still; anchors.fill: parent; visible: !isVideo }
+                Rectangle { anchors.fill: parent; color: "black"; opacity: still.isVideo ? 1 : 0.08 }
+            }
+            Item { id: hole; anchors.fill: parent }
+            ShaderEffect {
+                anchors.fill: parent
+                property var before: ShaderEffectSource { sourceItem: cover; hideSource: true }
+                property var after: ShaderEffectSource { sourceItem: hole; hideSource: true }
+                property real progress: root.reveal
+                property real aspect: width / Math.max(1, height)
+                property vector2d origin: Qt.vector2d(0.5, 0.42)
+                fragmentShader: Qt.resolvedUrl("drop.frag.qsb")
+            }
         }
     }
 
@@ -166,7 +183,7 @@ done
             root.powerOpen = false
             root.unlocking = false
             root.leaving = false
-            root.revealOpacity = 1.0
+            root.reveal = 0
             lock.locked = true
         }
     }
