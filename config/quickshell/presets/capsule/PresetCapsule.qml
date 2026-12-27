@@ -80,7 +80,6 @@ Scope {
         function close(): void { preset.wallsOpen = false }
         function random(): void { Walls.refresh(); Walls.random() }
     }
-    // music on the desktop: blocks | bars | wave | off
     readonly property var vizLooks: ["blocks", "bars", "wave", "off"]
     property string viz: "blocks"
     FileView {
@@ -99,6 +98,17 @@ Scope {
         target: "desk"
         function set(on: bool): void { preset.deskOn = on }
         function enabled(): bool { return preset.deskOn }
+    }
+
+    property bool lyricsOn: true
+    property bool concert: false
+    FileView { id: lyricsFile; path: Quickshell.shellPath("presets/capsule/state/lyrics"); printErrors: false; onLoaded: preset.lyricsOn = text().trim() !== "off" }
+    function setLyrics(on) { lyricsOn = on; lyricsFile.setText(on ? "on\n" : "off\n") }
+    IpcHandler { target: "lyrics"; function toggle(): void { preset.setLyrics(!preset.lyricsOn) } }
+    IpcHandler {
+        target: "concert"
+        function toggle(): void { preset.panel = ""; preset.concert = !preset.concert }
+        function close(): void { preset.concert = false }
     }
 
     Variants {
@@ -123,6 +133,11 @@ Scope {
     WallPicker { cap: preset }
     Dock { cap: preset }
     Overview {}
+    Concert { cap: preset }
+    LazyLoader {
+        active: preset.lyricsOn
+        DeskLyrics { cap: preset }
+    }
     LazyLoader {
         active: preset.deskOn
         Desk { cap: preset }

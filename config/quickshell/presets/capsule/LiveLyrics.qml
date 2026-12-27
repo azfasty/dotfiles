@@ -6,6 +6,10 @@ Item {
     property var cap
     property bool shown: true
     property int size: 20
+    property int gap: 16
+    property bool flush: false
+    property bool solo: false
+    property color tint: "white"
     readonly property bool timed: Media.synced && Media.lyricsState === "ok"
     clip: true
 
@@ -13,7 +17,8 @@ Item {
     readonly property int line: timed ? Media.lyricIdx(clock) : -1
     FrameAnimation {
         running: ly.shown && ly.timed && Media.player !== null
-        onTriggered: ly.clock = Media.player.position
+        property real wait: 0
+        onTriggered: { wait += frameTime; if (wait < (ly.solo ? 0.032 : 0.016)) return; wait = 0; ly.clock = Media.player.position }
     }
     readonly property bool intro: timed && line < 0
 
@@ -29,10 +34,10 @@ Item {
         anchors.fill: parent
         visible: Media.lyricsState === "ok"
         model: ly.shown ? Media.lyrics : []
-        spacing: 16
+        spacing: ly.gap
         interactive: !Media.synced
-        preferredHighlightBegin: height / 2 - 24
-        preferredHighlightEnd: height / 2 + 24
+        preferredHighlightBegin: ly.solo ? ly.size * 0.4 : height / 2 - ly.size * 1.2
+        preferredHighlightEnd: ly.solo ? ly.size * 2 : height / 2 + ly.size * 1.2
         highlightRangeMode: ly.timed ? ListView.StrictlyEnforceRange : ListView.NoHighlightRange
         highlightMoveDuration: 560
         cacheBuffer: 200
@@ -64,14 +69,15 @@ Item {
 
             width: list.width
             height: flow.high
-            opacity: !ly.timed ? 0.85 : cur ? 1 : away === 1 ? 0.6 : away === 2 ? 0.38 : 0.2
+            opacity: ly.solo ? (cur ? 1 : index === Math.max(0, ly.line + 1) ? 0.6 : 0) : !ly.timed ? 0.85 : cur ? 1 : away === 1 ? 0.6 : away === 2 ? 0.38 : 0.2
             Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
 
             Item {
                 id: flow
                 property real high: ly.size * 1.3
                 width: parent.width * 0.86; height: high
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: ly.flush ? 0 : (parent.width - width) / 2
+                transformOrigin: ly.flush ? Item.Left : Item.Center
                 scale: row.cur ? 1.14 : 0.94
                 Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
 
@@ -80,7 +86,7 @@ Item {
                     for (let i = 0; i < reps.count; i++) if (reps.itemAt(i)) all.push(reps.itemAt(i))
                     let y = 0, from = 0, w = 0
                     const close = to => {
-                        let x = (width - w) / 2
+                        let x = ly.flush ? 0 : (width - w) / 2
                         for (let k = from; k < to; k++) { all[k].x = x; all[k].rowY = y; x += all[k].implicitWidth + space }
                         y += ly.size * 1.3; from = to; w = 0
                     }
@@ -110,8 +116,8 @@ Item {
                         y: rowY - (row.cur ? 2 * p + 3 * bump : 0)
                         scale: 1 + (row.pause ? 0.35 : 0.07) * bump
                         text: modelData; textFormat: Text.PlainText
-                        color: "#ffffff"
-                        opacity: row.cur ? 0.38 + 0.62 * p : 1
+                        color: ly.tint
+                        opacity: row.cur ? (ly.solo ? 0.6 + 0.4 * p : 0.38 + 0.62 * p) : 1
                         style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35)
                         font.family: ly.cap.sans; font.pixelSize: row.pause ? ly.size * 0.7 : ly.size; font.weight: Font.Bold
                         onImplicitWidthChanged: flow.arrange()

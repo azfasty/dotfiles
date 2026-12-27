@@ -76,7 +76,7 @@ Card {
                     id: drift
                     anchors.fill: parent
                     readonly property bool live: cover.back && mp.shown
-                    property real beat: { const b = Media.bars; return live && b.length > 3 ? (b[0] + b[1] + b[2] + b[3]) / 4 : 0 }
+                    property real beat: live ? Media.bass : 0
                     Behavior on beat { SmoothedAnimation { velocity: -1; duration: 160 } }
                     scale: 1.55 + 0.16 * beat
                     NumberAnimation on rotation { running: drift.live && Media.playing; from: 0; to: 360; duration: 60000; loops: Animation.Infinite }
@@ -186,6 +186,16 @@ Card {
                 MouseArea { id: cb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.a() }
             }
         }
+    }
+
+    Rectangle {
+        anchors.right: parent.right; anchors.verticalCenter: ctl.verticalCenter
+        width: 36; height: 36; radius: 18
+        opacity: ctl.opacity
+        color: ex.containsMouse ? "#26ffffff" : "#00ffffff"
+        Behavior on color { ColorAnimation { duration: 150 } }
+        Icon { anchors.centerIn: parent; name: "expand"; size: 20; color: mp.cap.fg }
+        MouseArea { id: ex; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { mp.cap.panel = ""; mp.cap.concert = true } }
     }
 
     Item {

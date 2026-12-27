@@ -46,6 +46,7 @@ Singleton {
 
     property int barUsers: 0
     property var bars: []
+    readonly property real bass: bars.length > 21 ? (bars[18] + bars[19] + bars[20] + bars[21]) / 4 : 0
     readonly property bool wantBars: barUsers > 0 && playing
     onWantBarsChanged: { cava.running = wantBars; if (!wantBars) bars = [] }
     Process {

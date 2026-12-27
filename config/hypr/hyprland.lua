@@ -181,6 +181,7 @@ hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("~/.config/hypr/scripts/unmin
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call island center"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call island dnd"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("qs ipc call concert toggle"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("qs ipc call presets toggle"))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call walls toggle"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("qs ipc call walls random"))
@@ -256,7 +257,7 @@ hl.layer_rule({
 })
 hl.layer_rule({
     name  = "shell-own-anim",
-    match = { namespace = "^(blur-capsule-.*|capsule-launcher|capsule-walls|switcher)$" },
+    match = { namespace = "^(blur-capsule-.*|capsule-launcher|capsule-walls|capsule-concert|switcher)$" },
     no_anim = true,
 })
 hl.layer_rule({

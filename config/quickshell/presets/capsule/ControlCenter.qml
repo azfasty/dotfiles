@@ -145,7 +145,7 @@ Card {
         Grid {
             id: keysGrid
             width: parent.width; columns: 4; spacing: 8
-            readonly property real tw: (width - 4 * spacing) / 5
+            readonly property real tw: (width - 3 * spacing) / 4
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: Notifs.dnd ? "bell_off" : "bell"; title: "Silence"; on: Notifs.dnd; onClicked: Notifs.setDnd(!Notifs.dnd) }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "widgets"; title: "Widgets"; on: cc.cap.deskOn; onClicked: Quickshell.execDetached(["bash", cc.riceSh, "set", "widgets", cc.cap.deskOn ? "0" : "1"]) }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "camera"; title: "Capture"; onClicked: { cc.cap.panel = ""; Quickshell.execDetached(["bash", "-c", "sleep 0.4; exec \"$HOME/.config/hypr/scripts/screenshot.sh\""]) } }
@@ -154,6 +154,7 @@ Card {
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "tune"; title: "Appearance"; onClicked: cc.cap.openSettings(2) }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "palette"; title: "Presets"; onClicked: { cc.cap.panel = ""; Quickshell.execDetached(["qs", "ipc", "call", "presets", "open"]) } }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "dock"; title: "Dock"; on: !cc.cap.dockHidden; onClicked: cc.cap.dockHidden = !cc.cap.dockHidden }
+            Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "music"; title: "Lyrics"; on: cc.cap.lyricsOn; onClicked: cc.cap.setLyrics(!cc.cap.lyricsOn) }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "monitor"; title: "Curved"; on: cc.cap.curveOn; onClicked: cc.cap.setCurve(!cc.cap.curveOn) }
             Tile { cap: cc.cap; compact: true; width: parent.tw; height: 70; icon: "apps"; title: "Apps"; onClicked: { cc.cap.panel = ""; Quickshell.execDetached(["qs", "ipc", "call", "launcher", "open"]) } }
         }
