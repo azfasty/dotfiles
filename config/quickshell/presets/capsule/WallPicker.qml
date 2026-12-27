@@ -8,7 +8,7 @@ PanelWindow {
     id: wp
     property var cap
     readonly property bool shown: cap.wallsOpen
-    property string filter: ""          // "" tous | "recent" | nom de couleur
+    property string filter: ""
     property string query: ""
     property bool grid: false
     property bool searching: false
