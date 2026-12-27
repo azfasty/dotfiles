@@ -9,7 +9,7 @@ Item {
 
     property real blur: 0
     property real brightness: 0
-    property string fallback: Quickshell.env("HOME") + "/Videos/wall.mp4"
+    property string fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/wall.mp4"
 
     readonly property string stateFile: Quickshell.env("HOME") + "/.config/quickshell/shared/wallpaper.txt"
     property string path: ""

@@ -381,7 +381,7 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 300 } }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: wp.items.length === 0 ? "No wallpapers for this filter"
+                text: wp.items.length === 0 ? (Walls.list.length === 0 ? "Put your wallpapers in ~/Pictures/Wallpapers" : "No wallpapers for this filter")
                     : wp.focused ? wp.focused.name + (Walls.colors[wp.focused.path] ? "  ·  " + Walls.colors[wp.focused.path] : "") + (wp.focused.anim ? "  ·  animated" : "") : ""
                 color: wp.cap.fg; font.family: wp.cap.sans; font.pixelSize: 14; font.weight: Font.DemiBold
             }

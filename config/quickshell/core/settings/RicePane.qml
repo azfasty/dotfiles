@@ -1,4 +1,5 @@
 import QtQuick
+import qs.core.services
 
 Item {
     id: pane
@@ -145,6 +146,17 @@ Item {
                             checked: pane.isOn("autocolor")
                             onToggled: x => pane.setting("autocolor", x ? "1" : "0")
                         }
+                    }
+                }
+                Row_ {
+                    title: "Wallpaper folder"
+                    sub: "~/Pictures/Wallpapers  ·  images and videos"
+                    Rectangle {
+                        width: 82; height: 30; radius: 15
+                        color: openMa.pressed ? "#40ffffff" : openMa.containsMouse ? "#30ffffff" : "#1cffffff"
+                        Behavior on color { ColorAnimation { duration: 130 } }
+                        Text { anchors.centerIn: parent; text: "Open"; color: "white"; font.pixelSize: 12; font.weight: Font.Medium }
+                        MouseArea { id: openMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Walls.openFolder() }
                     }
                 }
             }

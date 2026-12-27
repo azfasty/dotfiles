@@ -121,7 +121,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "capsule-wall"
             color: "black"
-            Wallpaper { anchors.fill: parent; dim: 0.08; fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/rice/wallhaven-xe9y23.png" }
+            Wallpaper { anchors.fill: parent; dim: 0.08; fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/wallhaven-xe9y23.png" }
         }
     }
 

@@ -691,15 +691,7 @@ Scope {
     readonly property string home: Quickshell.env("HOME")
     readonly property var enLocale: Qt.locale("en_US")
     readonly property string wallStateFile: home + "/.config/quickshell/shared/wallpaper.txt"
-    readonly property var wallDirs: [
-        home + "/.config/hypr/dotfiles/wallpaper",
-        home + "/dotfiles/wallpaper",
-        home + "/Pictures/Wallpapers",
-        home + "/Pictures",
-        home + "/Wallpapers",
-        home + "/wallpapers",
-        home + "/Videos"
-    ]
+    readonly property var wallDirs: [home + "/Pictures/Wallpapers"]
 
     property int level: 0
     property string popup: ""

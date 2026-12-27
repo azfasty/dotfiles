@@ -65,7 +65,7 @@ that's it. what it does:
 1. checks the packages below, asks before installing anything (pacman, then paru / yay for aur stuff)
 2. backs up your current `hypr` + `quickshell` to `~/.local/share/rice-backup/<date>`
 3. copies the config, fixes the paths for your home
-4. downloads the wallpapers from wallhaven into `~/Pictures/Wallpapers/rice`
+4. downloads the wallpapers from wallhaven into `~/Pictures/Wallpapers`
 5. if you're already in hyprland, reloads everything live. otherwise just log into hyprland
 
 ```sh
@@ -233,7 +233,7 @@ not shipped in the repo, they're not mine. `install.sh` grabs them from wallhave
 ./walls/fetch.sh
 ```
 
-drop your own images (or videos for island) in `~/Pictures/Wallpapers/` and they show up in the picker. the picker also sorts by color. all credit to the artists, original links are in the list.
+**put your own wallpapers in `~/Pictures/Wallpapers/`** (images or videos). that's the only folder the picker looks at, they show up next time you hit `super + w`. there's also an open button in settings → appearance → wallpaper folder. the picker also sorts by color. all credit to the artists, original links are in the list.
 
 ## screen sharing
 

@@ -89,7 +89,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "mono-wall"
             color: "black"
-            Wallpaper { anchors.fill: parent; dim: 0.3; fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/rice/wallhaven-5yp939.png" }
+            Wallpaper { anchors.fill: parent; dim: 0.3; fallback: Quickshell.env("HOME") + "/Pictures/Wallpapers/wallhaven-5yp939.png" }
         }
     }
 

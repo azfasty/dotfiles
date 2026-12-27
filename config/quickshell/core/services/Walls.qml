@@ -8,14 +8,9 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property string stateFile: home + "/.config/quickshell/shared/wallpaper.txt"
     readonly property string dir: decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, "").replace(/\/$/, ""))
-    property var dirs: [
-        home + "/Pictures/Wallpapers",
-        home + "/Pictures",
-        home + "/Wallpapers",
-        home + "/wallpapers",
-        home + "/Videos",
-        home + "/.config/hypr/dotfiles/wallpaper"
-    ]
+    readonly property string folder: home + "/Pictures/Wallpapers"
+    property var dirs: [folder]
+    function openFolder() { Quickshell.execDetached(["bash", "-c", "mkdir -p \"$1\" && xdg-open \"$1\"", "_", folder]) }
 
     property string current: ""
     property var list: []
